@@ -1,4 +1,4 @@
-# BatteryHub v1.7.1 (Rust)
+# BatteryHub v1.8.0 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,17 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.7.1.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.8.0.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.8.0
+
+- **Ukrainian, German and Spanish** join English and Russian: five UI languages in the right-click menu, saved in the registry. The first run follows the Windows display language.
+- **Language switch on the battery history page** — a selector in the header of the live dashboard. It changes the page only, instant and without a reload, and is remembered in a cookie separately from the widget.
+- All dashboard strings, including the heatmap, event labels and collapse buttons, are translated for every language.
+- The history page starts in the app language; pick another one and it stays that way for that browser.
 
 ## New in v1.7.1
 

@@ -100,6 +100,9 @@ const ID_LANG_RU: usize = 121;
 const ID_DND: usize = 122;
 const ID_HISTORY: usize = 123;
 const ID_CHARGING_PULSE: usize = 124;
+const ID_LANG_UK: usize = 125;
+const ID_LANG_DE: usize = 126;
+const ID_LANG_ES: usize = 127;
 
 pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Main");
 const STRIP_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Strip");
@@ -1915,13 +1918,19 @@ unsafe fn show_menu() {
                 }
             }
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
-            // Language submenu: English / Русский. The choice is saved and used from the next menu.
+            // Language submenu: all UI languages. The choice is saved and used from the next menu.
             if let Ok(sub) = CreatePopupMenu() {
                 let lang = i18n::current();
-                let en = if lang == Lang::En { MF_CHECKED } else { MF_UNCHECKED };
-                let ru = if lang == Lang::Ru { MF_CHECKED } else { MF_UNCHECKED };
-                let _ = AppendMenuW(sub, MF_STRING | en, ID_LANG_EN, &windows::core::HSTRING::from(Lang::En.native_name()));
-                let _ = AppendMenuW(sub, MF_STRING | ru, ID_LANG_RU, &windows::core::HSTRING::from(Lang::Ru.native_name()));
+                for (l, id) in [
+                    (Lang::En, ID_LANG_EN),
+                    (Lang::Ru, ID_LANG_RU),
+                    (Lang::Uk, ID_LANG_UK),
+                    (Lang::De, ID_LANG_DE),
+                    (Lang::Es, ID_LANG_ES),
+                ] {
+                    let mark = if lang == l { MF_CHECKED } else { MF_UNCHECKED };
+                    let _ = AppendMenuW(sub, MF_STRING | mark, id, &windows::core::HSTRING::from(l.native_name()));
+                }
                 let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(txt.language));
             }
             let _ = AppendMenuW(menu, MF_STRING | check(do_not_disturb()), ID_DND, &windows::core::HSTRING::from(txt.dnd));
@@ -2030,6 +2039,9 @@ unsafe fn show_menu() {
                 }
                 ID_LANG_EN => i18n::set(Lang::En),
                 ID_LANG_RU => i18n::set(Lang::Ru),
+                ID_LANG_UK => i18n::set(Lang::Uk),
+                ID_LANG_DE => i18n::set(Lang::De),
+                ID_LANG_ES => i18n::set(Lang::Es),
                 ID_DND => {
                     let on = !do_not_disturb();
                     save_dword("DoNotDisturb", on as u32);

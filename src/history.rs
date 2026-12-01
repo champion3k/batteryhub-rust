@@ -211,45 +211,62 @@ impl History {
 
     pub fn report_html(&self) -> String {
         let t = i18n::history();
-        let labels = format!(
-            r#"{{"title":"{}","device":"{}","range":"{}","r24":"{}","r7":"{}","r30":"{}","latest":"{}","min":"{}","max":"{}","change":"{}","samples":"{}","rate":"{}","eta":"{}","no_data":"{}","charging":"{}","on_battery":"{}","chart_title":"{}","chart_sub":"{}","insufficient":"{}","generated":"{}","theme":"{}","light":"{}","dark":"{}","heatmap_title":"{}","heatmap_sub":"{}","event_charge":"{}","event_unplug":"{}","collapse":"{}","expand":"{}"}}"#,
-            json(t.title),
-            json(t.device),
-            json(t.range),
-            json(t.h24),
-            json(t.d7),
-            json(t.d30),
-            json(t.latest),
-            json(t.minimum),
-            json(t.maximum),
-            json(t.change),
-            json(t.samples),
-            json(t.rate),
-            json(t.eta),
-            json(t.no_data),
-            json(t.charging),
-            json(t.on_battery),
-            json(t.chart_title),
-            json(t.chart_sub),
-            json(t.insufficient),
-            json(t.generated),
-            json(t.theme),
-            json(t.light),
-            json(t.dark),
-            json(t.heatmap_title),
-            json(t.heatmap_sub),
-            json(t.event_charge),
-            json(t.event_unplug),
-            json(t.collapse),
-            json(t.expand),
-        );
+        let langs: Vec<String> = i18n::ALL_LANGS
+            .iter()
+            .map(|l| format!(r#"{{"c":"{}","n":"{}"}}"#, l.code(), json(l.native_name())))
+            .collect();
         TEMPLATE
             .replace("__DATA__", &self.samples_json())
             .replace("__DEVICES__", &self.devices_json())
-            .replace("__LABELS__", &labels)
+            .replace("__LABELS_ALL__", &all_labels_json())
+            .replace("__LANGS__", &format!("[{}]", langs.join(",")))
             .replace("__LANG__", i18n::current().code())
             .replace("__PAGE_TITLE__", &html(t.title))
     }
+}
+
+fn labels_json(t: &i18n::HistoryTexts) -> String {
+    format!(
+        r#"{{"title":"{}","language":"{}","device":"{}","range":"{}","r24":"{}","r7":"{}","r30":"{}","latest":"{}","min":"{}","max":"{}","change":"{}","samples":"{}","rate":"{}","eta":"{}","no_data":"{}","charging":"{}","on_battery":"{}","chart_title":"{}","chart_sub":"{}","insufficient":"{}","generated":"{}","theme":"{}","light":"{}","dark":"{}","heatmap_title":"{}","heatmap_sub":"{}","event_charge":"{}","event_unplug":"{}","collapse":"{}","expand":"{}"}}"#,
+        json(t.title),
+        json(t.language),
+        json(t.device),
+        json(t.range),
+        json(t.h24),
+        json(t.d7),
+        json(t.d30),
+        json(t.latest),
+        json(t.minimum),
+        json(t.maximum),
+        json(t.change),
+        json(t.samples),
+        json(t.rate),
+        json(t.eta),
+        json(t.no_data),
+        json(t.charging),
+        json(t.on_battery),
+        json(t.chart_title),
+        json(t.chart_sub),
+        json(t.insufficient),
+        json(t.generated),
+        json(t.theme),
+        json(t.light),
+        json(t.dark),
+        json(t.heatmap_title),
+        json(t.heatmap_sub),
+        json(t.event_charge),
+        json(t.event_unplug),
+        json(t.collapse),
+        json(t.expand),
+    )
+}
+
+fn all_labels_json() -> String {
+    let parts: Vec<String> = i18n::ALL_LANGS
+        .iter()
+        .map(|&lang| format!(r#""{}":{}"#, lang.code(), labels_json(i18n::history_for(lang))))
+        .collect();
+    format!("{{{}}}", parts.join(","))
 }
 
 pub fn open_report() -> bool {
@@ -384,6 +401,9 @@ mod tests {
         assert!(html.contains(r#"id="hm_body""#));
         assert!(html.contains(r#"class="collapse""#));
         assert!(html.contains("bh-collapsed"));
+        assert!(html.contains(r#"id="lang""#));
+        assert!(html.contains(r#""de":{"title":"Akkulaufzeit""#));
+        assert!(html.contains("Español"));
     }
 
     #[test]
@@ -422,6 +442,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 h1{font-size:25px;margin:0;letter-spacing:.2px}
 .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .meta{color:var(--muted);font-size:12px;text-align:right;display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.lang{background:var(--input);border:1px solid var(--input-border);color:var(--text);border-radius:10px;padding:6px 8px;font:inherit;font-size:13px;max-width:140px;cursor:pointer}
 .theme{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--toggle-bg);border:1px solid var(--line)}
 .theme button{width:30px;height:30px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--muted);cursor:pointer;transition:background-color .18s,color .18s}
 .theme button:hover{color:var(--text)}
@@ -487,6 +508,7 @@ footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);fo
 <header>
   <div class="brand"><div class="logo">🔋</div><div><h1>BatteryHub</h1><div class="sub" id="sub"></div></div></div>
   <div class="meta">
+    <select id="lang" class="lang"></select>
     <div class="theme" id="theme_toggle" role="group" aria-label="Theme">
       <button type="button" data-mode="light" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg></button>
       <button type="button" data-mode="dark" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
@@ -531,7 +553,8 @@ footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);fo
 <footer><span id="foot_left"></span><span id="foot_right"></span></footer>
 </div>
 <script>
-let DATA=__DATA__, DEVICES=__DEVICES__; const L=__LABELS__;
+let DATA=__DATA__, DEVICES=__DEVICES__; const ALL=__LABELS_ALL__, LANGS=__LANGS__, DEFAULT_LANG='__LANG__';
+let L=ALL[DEFAULT_LANG]||ALL.en;
 const $=id=>document.getElementById(id), c=$('chart'), ctx=c.getContext('2d'), hc=$('heatmap'), hctx=hc.getContext('2d');
 let device=DEVICES.length?DEVICES[0].k:'', range=86400, hover=null, geom=null, pts=[], cur=null, animToken=0;
 const THEMES={
@@ -583,7 +606,14 @@ function applyPanel(name,on,animate){
     },{once:true});
   }
 }
-function setup(){
+function refreshPanelLabels(){
+  document.querySelectorAll('.collapse').forEach(b=>{
+    const on=b.classList.contains('collapsed');
+    const label=on?L.expand:L.collapse;
+    b.title=label; b.setAttribute('aria-label',label);
+  });
+}
+function applyLabels(){
   $('sub').textContent=L.title; $('current_label').textContent=L.latest; $('r24').textContent=L.r24; $('r7').textContent=L.r7; $('r30').textContent=L.r30;
   $('l_min').textContent=L.min; $('l_max').textContent=L.max; $('l_change').textContent=L.change;
   $('l_rate').textContent=L.rate; $('l_eta').textContent=L.eta; $('samples_label').textContent=L.samples;
@@ -594,8 +624,37 @@ function setup(){
   document.querySelectorAll('#theme_toggle button').forEach(b=>{
     const label=b.dataset.mode==='light'?L.light:L.dark;
     b.title=label; b.setAttribute('aria-label',label);
-    b.onclick=()=>applyTheme(b.dataset.mode,true);
   });
+  const langSel=$('lang'); if(langSel) langSel.setAttribute('aria-label',L.language);
+  refreshPanelLabels();
+}
+function applyLang(code,persist){
+  if(!ALL[code]) code='en';
+  L=ALL[code];
+  document.documentElement.lang=code;
+  document.title=L.title;
+  const sel=$('lang'); if(sel) sel.value=code;
+  applyLabels();
+  draw();
+  if(persist){
+    try{localStorage.setItem('bh-lang',code)}catch(e){}
+    try{document.cookie='bh-lang='+code+'; path=/; max-age=31536000; SameSite=Lax'}catch(e){}
+  }
+}
+function setup(){
+  const langSel=$('lang');
+  for(const l of LANGS){const o=document.createElement('option');o.value=l.c;o.textContent=l.n;langSel.appendChild(o);}
+  let initial=DEFAULT_LANG;
+  try{
+    const saved=localStorage.getItem('bh-lang');
+    const m=document.cookie.match(/(?:^|; )bh-lang=([a-z]{2})/);
+    if(saved) initial=saved; else if(m) initial=m[1];
+  }catch(e){}
+  if(!ALL[initial]) initial=DEFAULT_LANG;
+  L=ALL[initial]; document.documentElement.lang=initial; document.title=L.title; langSel.value=initial;
+  applyLabels();
+  langSel.onchange=()=>applyLang(langSel.value,true);
+  document.querySelectorAll('#theme_toggle button').forEach(b=>b.onclick=()=>applyTheme(b.dataset.mode,true));
   const sel=$('device'); for(const d of DEVICES){const o=document.createElement('option');o.value=d.k;o.textContent=d.n;sel.appendChild(o);}
   sel.onchange=()=>{const old=snap();device=sel.value;hover=null;draw();animateChart(old);};
   document.querySelectorAll('#ranges button').forEach(b=>b.onclick=()=>{
