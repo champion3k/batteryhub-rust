@@ -139,7 +139,7 @@ pub fn append_device_menus(menu: HMENU, devices: &[DeviceStatus], settings_key: 
                 let _ = AppendMenuW(icon_menu, MF_STRING, ICON_MENU_BASE + i * ICON_STRIDE + 1, &inst_str(i18n::t().icon_auto));
                 let _ = AppendMenuW(icon_menu, MF_STRING, ICON_MENU_BASE + i * ICON_STRIDE + 2, &inst_str(i18n::t().icon_reset));
                 if let Ok(size_menu) = CreatePopupMenu() {
-                    let current_size = icon_sizes.get(&d.key).copied().unwrap_or(16);
+                    let current_size = icon_sizes.get(&d.key).copied().unwrap_or(20);
                     for (j, size) in ICON_SIZES.iter().enumerate() {
                         let check = if *size == current_size { MF_CHECKED } else { MF_UNCHECKED };
                         let _ = AppendMenuW(

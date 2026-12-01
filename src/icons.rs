@@ -619,11 +619,11 @@ fn kind_hit(kind: DeviceKind, x: f64, y: f64) -> bool {
                 || rrect_stroke(x, y, 16.6, 10.2, 22.0, 19.8, 2.1, t)
         }
         DeviceKind::Gamepad => {
-            rrect_stroke(x, y, 1.5, 7.6, 22.5, 19.0, 5.4, t)
-                || seg_dist(x, y, 7.0, 10.6, 7.0, 15.8) <= t * 0.44
-                || seg_dist(x, y, 4.4, 13.2, 9.6, 13.2) <= t * 0.44
-                || dot(x, y, 16.4, 11.6, 0.9)
-                || dot(x, y, 18.8, 14.2, 0.9)
+            rrect_stroke(x, y, 0.8, 4.8, 23.2, 20.4, 6.2, t)
+                || seg_dist(x, y, 7.0, 8.8, 7.0, 16.6) <= t * 0.44
+                || seg_dist(x, y, 3.4, 12.7, 10.6, 12.7) <= t * 0.44
+                || dot(x, y, 16.6, 10.8, 1.0)
+                || dot(x, y, 19.4, 14.2, 1.0)
         }
         DeviceKind::Phone => {
             rrect_stroke(x, y, 7.0, 2.5, 17.0, 21.5, 2.6, t)

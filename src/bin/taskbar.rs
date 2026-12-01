@@ -649,7 +649,7 @@ impl App {
             let bolt_color = ui::bolt_color(d, light);
             let mark = bolt_color.is_some();
             let gauge = self.display != ChargeDisplay::Percent && d.percent >= 0;
-            let icon_px = self.icon_sizes.get(&d.key).copied().unwrap_or(16) as f32;
+            let icon_px = self.icon_sizes.get(&d.key).copied().unwrap_or(20) as f32;
             let custom = self.icon_for(&d.key).map(|icon| icon.scaled(px(icon_px)));
             let (icon_mask, icon) = match custom {
                 Some(icon) => (empty_mask(), Some(icon)),
