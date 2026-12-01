@@ -1,6 +1,7 @@
 //! Device icons: user PNG/ICO/BMP/JPG files, plus an optional brand-logo lookup by device name.
 //! Images are decoded once, resized to a small mask and cached by the taskbar renderer.
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 use image::imageops::FilterType;
 use windows::core::PCWSTR;
@@ -642,6 +643,54 @@ fn kind_hit(kind: DeviceKind, x: f64, y: f64) -> bool {
     }
 }
 
+static NEW_MOUSE: OnceLock<Option<Icon>> = OnceLock::new();
+static NEW_KEYBOARD: OnceLock<Option<Icon>> = OnceLock::new();
+static NEW_HEADSET: OnceLock<Option<Icon>> = OnceLock::new();
+static NEW_GAMEPAD: OnceLock<Option<Icon>> = OnceLock::new();
+
+fn decode_embedded(bytes: &[u8]) -> Option<Icon> {
+    let img = image::load_from_memory(bytes).ok()?.into_rgba8();
+    let (w, h) = (img.width() as i32, img.height() as i32);
+    let mut px = Vec::with_capacity((w * h) as usize);
+    for p in img.pixels() {
+        let [r, g, b, a] = p.0;
+        px.push((a as u32) << 24 | (r as u32) << 16 | (g as u32) << 8 | b as u32);
+    }
+    Some(Icon { w, h, px })
+}
+
+fn new_source(kind: DeviceKind) -> Option<&'static Icon> {
+    let slot = match kind {
+        DeviceKind::Mouse => &NEW_MOUSE,
+        DeviceKind::Keyboard => &NEW_KEYBOARD,
+        DeviceKind::Headset => &NEW_HEADSET,
+        DeviceKind::Gamepad => &NEW_GAMEPAD,
+        _ => return None,
+    };
+    slot.get_or_init(|| {
+        let bytes: &[u8] = match kind {
+            DeviceKind::Mouse => include_bytes!("../res/icons/mouse.png"),
+            DeviceKind::Keyboard => include_bytes!("../res/icons/keyboard.png"),
+            DeviceKind::Headset => include_bytes!("../res/icons/headset.png"),
+            DeviceKind::Gamepad => include_bytes!("../res/icons/gamepad.png"),
+            _ => return None,
+        };
+        decode_embedded(bytes)
+    })
+    .as_ref()
+}
+
+/// The "New" icon set: the supplied SVGRepo outlines, pre-rendered to white PNGs and tinted to
+/// the taskbar foreground at runtime. Falls back to `None` for kinds without an asset.
+pub fn new_device_icon(kind: DeviceKind, size: i32, light: bool) -> Option<Icon> {
+    let mut icon = new_source(kind)?.clone().scaled(size.clamp(8, 64));
+    let (r, g, b) = if light { (0u32, 0u32, 0u32) } else { (255, 255, 255) };
+    for p in &mut icon.px {
+        *p = (*p & 0xFF00_0000) | r << 16 | g << 8 | b;
+    }
+    Some(icon)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -677,6 +726,17 @@ mod tests {
             assert!(icon.px.iter().any(|p| p >> 24 > 0), "{kind:?} is empty");
         }
         assert!(device_icon(DeviceKind::Other, 16, false).is_none());
+    }
+
+    #[test]
+    fn new_icon_set_renders_and_tints() {
+        for kind in [DeviceKind::Mouse, DeviceKind::Keyboard, DeviceKind::Headset, DeviceKind::Gamepad] {
+            let icon = new_device_icon(kind, 20, false).expect("new icon");
+            assert_eq!((icon.w, icon.h), (20, 20));
+            assert!(icon.px.iter().any(|p| p >> 24 > 0), "{kind:?} is empty");
+            assert!(icon.px.iter().any(|p| p & 0x00FF_FFFF == 0x00FF_FFFF), "{kind:?} is not white");
+        }
+        assert!(new_device_icon(DeviceKind::Other, 20, false).is_none());
     }
 
     #[test]

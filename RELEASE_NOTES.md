@@ -16,6 +16,7 @@ Already installed? Use *Check for updates...* in the right-click menu (v1.1 and 
 - **Charge indicator menu** — *Charge indicator* offers three modes: percentage, battery gauge, and battery + percentage. The device icon stays next to it in every mode.
 - **Battery gauge** — outline plus a fill that follows the state: green above 50%, amber up to 50%, red at the warning level, green while charging, blue when full. It matches the taskbar theme and DPI.
 - **Built-in white line icons** for mouse, keyboard, headset, gamepad, phone and microphone. They no longer depend on the Segoe Fluent font, stay sharp from 12 to 32 px, and custom PNG/ICO icons still override them; the battery gauge keeps its level colour.
+- **Icon set menu** — switch between the old v1.8.0 Segoe glyphs (*Old*) and the new outline icons built from the supplied SVGs (*New*).
 - **Hide and reorder devices** — every device submenu gets *Hide device* / *Show device* and *Move up* / *Move down*. Hidden devices disappear from the taskbar but stay in the menu so they can be brought back. Order and visibility are saved.
 - **History opens in the widget language** — the menu now passes the current app language to the page, so an old cookie from a previous visit no longer opens it in another language. The selector on the page still overrides it until the next open from the menu.
 

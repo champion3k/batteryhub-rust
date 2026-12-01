@@ -1,5 +1,5 @@
 //! BatteryHub Taskbar. Runs in the background (the installer can add it to autostart)
-//! and draws "🎧 25%  🖱 32%" straight onto the taskbar, left of the notification area, so no
+//! and draws "рџЋ§ 25%  рџ–± 32%" straight onto the taskbar, left of the notification area, so no
 //! hovering is needed. Levels reload every minute. Left click does nothing; right click opens the
 //! menu (warning levels, refresh options, exit). When the taskbar cannot host the strip (vertical
 //! taskbar, unknown Explorer layout) it falls back to one notification-area icon per device.
@@ -106,6 +106,8 @@ const ID_LANG_ES: usize = 127;
 const ID_DISPLAY_PERCENT: usize = 128;
 const ID_DISPLAY_BATTERY: usize = 129;
 const ID_DISPLAY_BOTH: usize = 130;
+const ID_ICONS_OLD: usize = 131;
+const ID_ICONS_NEW: usize = 132;
 
 pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Main");
 const STRIP_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Strip");
@@ -140,6 +142,28 @@ impl ChargeDisplay {
     }
 }
 
+/// The taskbar icon set offered in the menu.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+enum IconSet {
+    /// Segoe Fluent glyphs, as in v1.8.0.
+    Old,
+    /// The supplied SVGRepo line icons.
+    #[default]
+    New,
+}
+
+impl IconSet {
+    fn parse(s: &str) -> Self {
+        if s == "old" { Self::Old } else { Self::New }
+    }
+    fn setting(self) -> &'static str {
+        match self {
+            Self::Old => "old",
+            Self::New => "new",
+        }
+    }
+}
+
 struct Tracked {
     status: DeviceStatus,
     seen: Instant,
@@ -158,7 +182,7 @@ struct App {
     order_pref: Vec<String>,
     polling: bool,
     loaded: bool,
-    /// A refresh started from the menu: show the ↻ indicator until it finishes.
+    /// A refresh started from the menu: show the в†» indicator until it finishes.
     manual: bool,
     /// "Refresh devices": forget every known device (no grace period) on the next result.
     forget: bool,
@@ -226,6 +250,8 @@ struct App {
     pulse_enabled: bool,
     /// Device icon + percentage, battery only, or battery + percentage.
     display: ChargeDisplay,
+    /// Old Segoe glyphs or the new built-in line icons.
+    icon_set: IconSet,
     icon_cache: BTreeMap<String, Option<batteryhub::icons::Icon>>,
 }
 
@@ -655,7 +681,13 @@ impl App {
                 Some(icon) => (empty_mask(), Some(icon)),
                 None => {
                     let size = px(icon_px).max(8);
-                    if let Some(icon) = batteryhub::icons::device_icon(d.kind, size, light) {
+                    let builtin = if self.icon_set == IconSet::New {
+                        batteryhub::icons::new_device_icon(d.kind, size, light)
+                            .or_else(|| batteryhub::icons::device_icon(d.kind, size, light))
+                    } else {
+                        None
+                    };
+                    if let Some(icon) = builtin {
                         (empty_mask(), Some(icon))
                     } else {
                         let glyph_font = if size == px(16.0) { icons } else { make_font(size, 400, "Segoe Fluent Icons", "Segoe MDL2 Assets", 0) };
@@ -702,7 +734,7 @@ impl App {
                     } else if d.percent >= 0 {
                         format!("{}%", d.percent)
                     } else {
-                        "—".into()
+                        "вЂ”".into()
                     };
                     pieces.push(Piece {
                         dev: Some(i),
@@ -1219,7 +1251,7 @@ impl App {
             .enumerate()
             .map(|(i, d)| {
                 let th = settings::threshold(SETTINGS_KEY, &d.key);
-                let text = if d.percent >= 0 { d.percent.to_string() } else if d.charging { "⚡".into() } else { "—".into() };
+                let text = if d.percent >= 0 { d.percent.to_string() } else if d.charging { "вљЎ".into() } else { "вЂ”".into() };
                 (
                     d.key.clone(),
                     text,
@@ -1384,7 +1416,7 @@ impl App {
         let eta = d
             .eta_hours
             .filter(|_| !d.asleep && !d.charging && !d.is_full())
-            .map(|h| format!(" · ~{}", i18n::duration(h)))
+            .map(|h| format!(" В· ~{}", i18n::duration(h)))
             .unwrap_or_default();
         format!("{}: {level}{state}{eta}", d.name)
     }
@@ -1623,7 +1655,7 @@ impl App {
         self.forget |= devices;
         self.manual = true;
         self.start_poll();
-        self.paint(); // shows the ↻ indicator
+        self.paint(); // shows the в†» indicator
     }
 
     fn on_result(&mut self, fresh: Vec<DeviceStatus>) {
@@ -1674,6 +1706,7 @@ impl App {
         self.background = batteryhub::util::reg_get_dword(SETTINGS_KEY, "WidgetBackground").unwrap_or(0) != 0;
         self.pulse_enabled = charging_pulse();
         self.display = charge_display();
+        self.icon_set = icon_set();
         self.choice = widget_choice();
         self.hidden = settings::load_hidden_devices(SETTINGS_KEY);
         self.order_pref = settings::load_device_order(SETTINGS_KEY);
@@ -1845,6 +1878,18 @@ fn charging_pulse() -> bool {
 /// How the taskbar shows a level (default: icon + percentage).
 fn charge_display() -> ChargeDisplay {
     ChargeDisplay::parse(&batteryhub::util::reg_get_string(SETTINGS_KEY, "ChargeDisplay").unwrap_or_default())
+}
+
+fn icon_set() -> IconSet {
+    IconSet::parse(&batteryhub::util::reg_get_string(SETTINGS_KEY, "IconSet").unwrap_or_default())
+}
+
+fn set_icon_set(set: IconSet) {
+    batteryhub::util::reg_set_string(SETTINGS_KEY, "IconSet", set.setting());
+    with_app(|a| {
+        a.icon_set = set;
+        a.paint();
+    });
 }
 
 fn set_charge_display(display: ChargeDisplay) {
@@ -2120,6 +2165,14 @@ unsafe fn show_menu() {
                 let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(txt.charge_indicator));
             }
             if let Ok(sub) = CreatePopupMenu() {
+                let current = icon_set();
+                let old = if current == IconSet::Old { MF_CHECKED } else { MF_UNCHECKED };
+                let new = if current == IconSet::New { MF_CHECKED } else { MF_UNCHECKED };
+                let _ = AppendMenuW(sub, MF_STRING | old, ID_ICONS_OLD, &windows::core::HSTRING::from(txt.icons_old));
+                let _ = AppendMenuW(sub, MF_STRING | new, ID_ICONS_NEW, &windows::core::HSTRING::from(txt.icons_new));
+                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(txt.icon_set));
+            }
+            if let Ok(sub) = CreatePopupMenu() {
                 let mut checked = ID_POSITION_CUSTOM;
                 for (i, px) in POSITION_OFFSETS.iter().enumerate() {
                     let label = if *px == 0 { txt.next_to_tray.to_string() } else { i18n::px_left(*px) };
@@ -2264,6 +2317,8 @@ unsafe fn show_menu() {
                 ID_DISPLAY_PERCENT => set_charge_display(ChargeDisplay::Percent),
                 ID_DISPLAY_BATTERY => set_charge_display(ChargeDisplay::Battery),
                 ID_DISPLAY_BOTH => set_charge_display(ChargeDisplay::Both),
+                ID_ICONS_OLD => set_icon_set(IconSet::Old),
+                ID_ICONS_NEW => set_icon_set(IconSet::New),
                 id if (ID_POSITION_FIRST..ID_POSITION_FIRST + POSITION_OFFSETS.len()).contains(&id) => {
                     let px = POSITION_OFFSETS[id - ID_POSITION_FIRST];
                     if px == 0 {
