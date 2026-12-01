@@ -539,11 +539,12 @@ pub fn choose_file(owner: HWND) -> Option<PathBuf> {
 
 /// Built-in line-art icons for the taskbar: mouse, keyboard, headset, gamepad, phone, microphone.
 /// Drawn in a 24x24 logical box with 4x supersampling, so they stay sharp from 12 to 32 px and do
-/// not depend on the Segoe Fluent font. `color` is the normal foreground (white on a dark taskbar,
-/// black on a light one). `None` for kinds without a drawing (the caller falls back to the glyph).
-pub fn device_icon(kind: DeviceKind, size: i32, color: (u8, u8, u8)) -> Option<Icon> {
+/// not depend on the Segoe Fluent font. The stroke is the normal foreground (white on a dark
+/// taskbar, black on a light one); the battery gauge keeps its level colour.
+/// `None` for kinds without a drawing (caller falls back to the glyph).
+pub fn device_icon(kind: DeviceKind, size: i32, light: bool) -> Option<Icon> {
     let size = size.clamp(8, 64);
-    let (cr, cg, cb) = color;
+    let (cr, cg, cb) = if light { (0u8, 0u8, 0u8) } else { (255u8, 255u8, 255u8) };
     let ss = 4u32;
     let mut px = vec![0u32; (size * size) as usize];
     let mut any = false;
@@ -573,6 +574,7 @@ fn in_rrect(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64, r: f64) -> bool 
     if x < x0 || x > x1 || y < y0 || y > y1 {
         return false;
     }
+    let r = r.min((x1 - x0) * 0.5).min((y1 - y0) * 0.5).max(0.0);
     let cx = x.clamp(x0 + r, x1 - r);
     let cy = y.clamp(y0 + r, y1 - r);
     let (dx, dy) = (x - cx, y - cy);
@@ -600,40 +602,41 @@ fn ring(x: f64, y: f64, cx: f64, cy: f64, r: f64, t: f64) -> bool {
 }
 
 fn kind_hit(kind: DeviceKind, x: f64, y: f64) -> bool {
-    let t = 1.45;
+    let t = 1.8;
     match kind {
         DeviceKind::Mouse => {
-            rrect_stroke(x, y, 8.0, 2.5, 16.0, 21.5, 4.0, t) || seg_dist(x, y, 12.0, 4.2, 12.0, 8.6) <= t * 0.45
+            rrect_stroke(x, y, 5.0, 2.2, 19.0, 21.8, 5.0, t) || seg_dist(x, y, 12.0, 3.8, 12.0, 9.4) <= t * 0.42
         }
         DeviceKind::Keyboard => {
-            rrect_stroke(x, y, 2.0, 7.0, 22.0, 17.5, 2.2, t)
-                || [6.0, 9.0, 12.0, 15.0, 18.0].iter().any(|&cx| dot(x, y, cx, 10.8, 0.75))
-                || seg_dist(x, y, 7.0, 14.2, 17.0, 14.2) <= t * 0.42
+            rrect_stroke(x, y, 1.5, 6.8, 22.5, 17.6, 2.4, t)
+                || [5.6, 8.9, 12.2, 15.5, 18.8].iter().any(|&cx| dot(x, y, cx, 10.4, 0.72))
+                || [7.8, 11.0, 14.2, 17.4].iter().any(|&cx| dot(x, y, cx, 13.2, 0.62))
+                || seg_dist(x, y, 7.0, 15.0, 17.0, 15.0) <= t * 0.34
         }
         DeviceKind::Headset => {
-            (ring(x, y, 12.0, 11.5, 7.2, t) && y < 11.8)
-                || rrect_stroke(x, y, 2.2, 10.5, 7.6, 19.5, 2.0, t)
-                || rrect_stroke(x, y, 16.4, 10.5, 21.8, 19.5, 2.0, t)
+            (ring(x, y, 12.0, 11.5, 7.6, t) && y < 11.8)
+                || rrect_stroke(x, y, 2.0, 10.2, 7.4, 19.8, 2.1, t)
+                || rrect_stroke(x, y, 16.6, 10.2, 22.0, 19.8, 2.1, t)
         }
         DeviceKind::Gamepad => {
-            rrect_stroke(x, y, 1.8, 7.8, 22.2, 18.8, 5.2, t)
-                || seg_dist(x, y, 7.0, 10.8, 7.0, 15.6) <= t * 0.46
-                || seg_dist(x, y, 4.6, 13.2, 9.4, 13.2) <= t * 0.46
-                || dot(x, y, 16.4, 11.8, 0.85)
-                || dot(x, y, 18.7, 14.3, 0.85)
+            rrect_stroke(x, y, 1.5, 7.6, 22.5, 19.0, 5.4, t)
+                || seg_dist(x, y, 7.0, 10.6, 7.0, 15.8) <= t * 0.44
+                || seg_dist(x, y, 4.4, 13.2, 9.6, 13.2) <= t * 0.44
+                || dot(x, y, 16.4, 11.6, 0.9)
+                || dot(x, y, 18.8, 14.2, 0.9)
         }
         DeviceKind::Phone => {
             rrect_stroke(x, y, 7.0, 2.5, 17.0, 21.5, 2.6, t)
-                || seg_dist(x, y, 10.5, 5.2, 13.5, 5.2) <= t * 0.4
+                || seg_dist(x, y, 10.5, 5.2, 13.5, 5.2) <= t * 0.34
                 || dot(x, y, 12.0, 19.2, 0.8)
         }
         DeviceKind::Microphone => {
-            rrect_stroke(x, y, 8.5, 2.5, 15.5, 14.0, 3.5, t)
-                || seg_dist(x, y, 5.5, 10.5, 5.5, 13.0) <= t * 0.4
-                || seg_dist(x, y, 18.5, 10.5, 18.5, 13.0) <= t * 0.4
-                || (y >= 13.0 && y <= 13.6 && x >= 5.5 && x <= 18.5)
-                || seg_dist(x, y, 12.0, 13.6, 12.0, 19.0) <= t * 0.4
-                || seg_dist(x, y, 8.5, 20.0, 15.5, 20.0) <= t * 0.4
+            rrect_stroke(x, y, 8.3, 2.4, 15.7, 14.2, 3.7, t)
+                || seg_dist(x, y, 5.5, 10.5, 5.5, 13.0) <= t * 0.36
+                || seg_dist(x, y, 18.5, 10.5, 18.5, 13.0) <= t * 0.36
+                || (y >= 12.8 && y <= 13.8 && x >= 5.5 && x <= 18.5)
+                || seg_dist(x, y, 12.0, 13.8, 12.0, 19.0) <= t * 0.36
+                || seg_dist(x, y, 8.5, 20.0, 15.5, 20.0) <= t * 0.36
         }
         DeviceKind::Other => false,
     }
@@ -669,11 +672,11 @@ mod tests {
     #[test]
     fn builtin_device_icons_render() {
         for kind in [DeviceKind::Mouse, DeviceKind::Keyboard, DeviceKind::Headset, DeviceKind::Gamepad, DeviceKind::Phone, DeviceKind::Microphone] {
-            let icon = device_icon(kind, 16, (255, 255, 255)).expect("built-in icon");
+            let icon = device_icon(kind, 16, false).expect("built-in icon");
             assert_eq!((icon.w, icon.h), (16, 16));
             assert!(icon.px.iter().any(|p| p >> 24 > 0), "{kind:?} is empty");
         }
-        assert!(device_icon(DeviceKind::Other, 16, (255, 255, 255)).is_none());
+        assert!(device_icon(DeviceKind::Other, 16, false).is_none());
     }
 
     #[test]

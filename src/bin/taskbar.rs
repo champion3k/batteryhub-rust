@@ -301,6 +301,7 @@ fn in_round_rect(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64, r: f64) -> 
     if x < x0 || x > x1 || y < y0 || y > y1 {
         return false;
     }
+    let r = r.min((x1 - x0) * 0.5).min((y1 - y0) * 0.5).max(0.0);
     let cx = x.clamp(x0 + r, x1 - r);
     let cy = y.clamp(y0 + r, y1 - r);
     let (dx, dy) = (x - cx, y - cy);
@@ -310,16 +311,16 @@ fn in_round_rect(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64, r: f64) -> 
 /// A horizontal battery gauge: dark/transparent body with a 1.5 px outline, a terminal, and a
 /// rounded fill for `level` percent. Rendered with 4x supersampling and returned as RGBA.
 fn battery_icon(level: i32, fill: COLORREF, outline: COLORREF, scale: f32) -> batteryhub::icons::Icon {
-    let h = ((13.0 * scale).round() as i32).max(9);
-    let body_w = ((21.0 * scale).round() as i32).max(12);
-    let gap = ((1.5 * scale).round() as i32).max(1);
+    let h = ((14.0 * scale).round() as i32).max(9);
+    let body_w = ((23.0 * scale).round() as i32).max(12);
+    let gap = ((2.0 * scale).round() as i32).max(1);
     let term_w = ((3.0 * scale).round() as i32).max(2);
     let w = body_w + gap + term_w;
     let (fr, fg, fb) = split(fill);
     let (or, og, ob) = split(outline);
     let hf = h as f64;
     let bw = body_w as f64;
-    let border = (1.5 * scale).max(1.0) as f64;
+    let border = (1.7 * scale).max(1.1) as f64;
     let inset = border + (1.2 * scale).max(0.8) as f64;
     let body_r = (hf * 0.28).max(2.0);
     let fill_r = (body_r - inset * 0.4).max(1.0);
@@ -371,6 +372,12 @@ fn battery_icon(level: i32, fill: COLORREF, outline: COLORREF, scale: f32) -> ba
         }
     }
     batteryhub::icons::Icon { w, h, px }
+}
+
+fn separator_icon(w: i32, h: i32, color: COLORREF) -> batteryhub::icons::Icon {
+    let (r, g, b) = split(color);
+    let px = vec![(200u32 << 24) | (r as u32) << 16 | (g as u32) << 8 | b as u32; (w.max(1) * h.max(1)) as usize];
+    batteryhub::icons::Icon { w: w.max(1), h: h.max(1), px }
 }
 
 /// Fill of the battery gauge: grey asleep, green charging, blue full, red at the warning level,
@@ -648,7 +655,7 @@ impl App {
                 Some(icon) => (empty_mask(), Some(icon)),
                 None => {
                     let size = px(icon_px).max(8);
-                    if let Some(icon) = batteryhub::icons::device_icon(d.kind, size, split(fg)) {
+                    if let Some(icon) = batteryhub::icons::device_icon(d.kind, size, light) {
                         (empty_mask(), Some(icon))
                     } else {
                         let glyph_font = if size == px(16.0) { icons } else { make_font(size, 400, "Segoe Fluent Icons", "Segoe MDL2 Assets", 0) };
@@ -672,7 +679,8 @@ impl App {
                 gap_after: px(5.0),
             });
             if gauge {
-                let icon = battery_icon(d.percent, battery_fill_color(d, light, threshold), fg, s);
+                let outline = if light { rgb(90, 90, 90) } else { rgb(205, 205, 205) };
+                let icon = battery_icon(d.percent, battery_fill_color(d, light, threshold), outline, s);
                 pieces.push(Piece {
                     dev: Some(i),
                     m: empty_mask(),
@@ -719,7 +727,18 @@ impl App {
                 }
             }
             if i + 1 < devices.len() {
-                pieces.last_mut().unwrap().gap_after = px(14.0);
+                if let Some(last) = pieces.last_mut() {
+                    last.gap_after = px(8.0);
+                }
+                let color = if light { rgb(120, 120, 120) } else { rgb(110, 110, 110) };
+                pieces.push(Piece {
+                    dev: None,
+                    m: empty_mask(),
+                    icon: Some(separator_icon(px(1.0).max(1), px(20.0), color)),
+                    color,
+                    alpha: 200,
+                    gap_after: px(8.0),
+                });
             }
         }
         if self.manual && self.polling {
