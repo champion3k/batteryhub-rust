@@ -9,6 +9,7 @@ use windows::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
 };
 
+use crate::device::DeviceKind;
 use crate::util::fnv1a;
 
 #[derive(Clone)]
@@ -536,6 +537,108 @@ pub fn choose_file(owner: HWND) -> Option<PathBuf> {
     (!s.is_empty()).then(|| PathBuf::from(s))
 }
 
+/// Built-in line-art icons for the taskbar: mouse, keyboard, headset, gamepad, phone, microphone.
+/// Drawn in a 24x24 logical box with 4x supersampling, so they stay sharp from 12 to 32 px and do
+/// not depend on the Segoe Fluent font. `color` is the normal foreground (white on a dark taskbar,
+/// black on a light one). `None` for kinds without a drawing (the caller falls back to the glyph).
+pub fn device_icon(kind: DeviceKind, size: i32, color: (u8, u8, u8)) -> Option<Icon> {
+    let size = size.clamp(8, 64);
+    let (cr, cg, cb) = color;
+    let ss = 4u32;
+    let mut px = vec![0u32; (size * size) as usize];
+    let mut any = false;
+    for y in 0..size {
+        for x in 0..size {
+            let mut n = 0u32;
+            for sy in 0..ss {
+                for sx in 0..ss {
+                    let lx = (x as f64 + (sx as f64 + 0.5) / ss as f64) * 24.0 / size as f64;
+                    let ly = (y as f64 + (sy as f64 + 0.5) / ss as f64) * 24.0 / size as f64;
+                    if kind_hit(kind, lx, ly) {
+                        n += 1;
+                    }
+                }
+            }
+            if n > 0 {
+                any = true;
+                let a = n * 255 / (ss * ss);
+                px[(y * size + x) as usize] = a << 24 | (cr as u32) << 16 | (cg as u32) << 8 | cb as u32;
+            }
+        }
+    }
+    any.then_some(Icon { w: size, h: size, px })
+}
+
+fn in_rrect(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64, r: f64) -> bool {
+    if x < x0 || x > x1 || y < y0 || y > y1 {
+        return false;
+    }
+    let cx = x.clamp(x0 + r, x1 - r);
+    let cy = y.clamp(y0 + r, y1 - r);
+    let (dx, dy) = (x - cx, y - cy);
+    dx * dx + dy * dy <= r * r
+}
+
+fn rrect_stroke(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64, r: f64, t: f64) -> bool {
+    in_rrect(x, y, x0, y0, x1, y1, r)
+        && !in_rrect(x, y, x0 + t, y0 + t, x1 - t, y1 - t, (r - t).max(0.2))
+}
+
+fn seg_dist(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64) -> f64 {
+    let (dx, dy) = (x1 - x0, y1 - y0);
+    let len = dx * dx + dy * dy;
+    let t = if len == 0.0 { 0.0 } else { (((x - x0) * dx + (y - y0) * dy) / len).clamp(0.0, 1.0) };
+    ((x - (x0 + t * dx)).powi(2) + (y - (y0 + t * dy)).powi(2)).sqrt()
+}
+
+fn dot(x: f64, y: f64, cx: f64, cy: f64, r: f64) -> bool {
+    (x - cx).powi(2) + (y - cy).powi(2) <= r * r
+}
+
+fn ring(x: f64, y: f64, cx: f64, cy: f64, r: f64, t: f64) -> bool {
+    ((x - cx).hypot(y - cy) - r).abs() <= t * 0.5
+}
+
+fn kind_hit(kind: DeviceKind, x: f64, y: f64) -> bool {
+    let t = 1.45;
+    match kind {
+        DeviceKind::Mouse => {
+            rrect_stroke(x, y, 8.0, 2.5, 16.0, 21.5, 4.0, t) || seg_dist(x, y, 12.0, 4.2, 12.0, 8.6) <= t * 0.45
+        }
+        DeviceKind::Keyboard => {
+            rrect_stroke(x, y, 2.0, 7.0, 22.0, 17.5, 2.2, t)
+                || [6.0, 9.0, 12.0, 15.0, 18.0].iter().any(|&cx| dot(x, y, cx, 10.8, 0.75))
+                || seg_dist(x, y, 7.0, 14.2, 17.0, 14.2) <= t * 0.42
+        }
+        DeviceKind::Headset => {
+            (ring(x, y, 12.0, 11.5, 7.2, t) && y < 11.8)
+                || rrect_stroke(x, y, 2.2, 10.5, 7.6, 19.5, 2.0, t)
+                || rrect_stroke(x, y, 16.4, 10.5, 21.8, 19.5, 2.0, t)
+        }
+        DeviceKind::Gamepad => {
+            rrect_stroke(x, y, 1.8, 7.8, 22.2, 18.8, 5.2, t)
+                || seg_dist(x, y, 7.0, 10.8, 7.0, 15.6) <= t * 0.46
+                || seg_dist(x, y, 4.6, 13.2, 9.4, 13.2) <= t * 0.46
+                || dot(x, y, 16.4, 11.8, 0.85)
+                || dot(x, y, 18.7, 14.3, 0.85)
+        }
+        DeviceKind::Phone => {
+            rrect_stroke(x, y, 7.0, 2.5, 17.0, 21.5, 2.6, t)
+                || seg_dist(x, y, 10.5, 5.2, 13.5, 5.2) <= t * 0.4
+                || dot(x, y, 12.0, 19.2, 0.8)
+        }
+        DeviceKind::Microphone => {
+            rrect_stroke(x, y, 8.5, 2.5, 15.5, 14.0, 3.5, t)
+                || seg_dist(x, y, 5.5, 10.5, 5.5, 13.0) <= t * 0.4
+                || seg_dist(x, y, 18.5, 10.5, 18.5, 13.0) <= t * 0.4
+                || (y >= 13.0 && y <= 13.6 && x >= 5.5 && x <= 18.5)
+                || seg_dist(x, y, 12.0, 13.6, 12.0, 19.0) <= t * 0.4
+                || seg_dist(x, y, 8.5, 20.0, 15.5, 20.0) <= t * 0.4
+        }
+        DeviceKind::Other => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -561,6 +664,16 @@ mod tests {
         let (cut, _) = cutout(img, &src).expect("cutout");
         assert!(cut.get_pixel(0, 0).0[3] == 0);
         assert!(cut.get_pixel(cut.width() / 2, cut.height() / 2).0[3] > 200);
+    }
+
+    #[test]
+    fn builtin_device_icons_render() {
+        for kind in [DeviceKind::Mouse, DeviceKind::Keyboard, DeviceKind::Headset, DeviceKind::Gamepad, DeviceKind::Phone, DeviceKind::Microphone] {
+            let icon = device_icon(kind, 16, (255, 255, 255)).expect("built-in icon");
+            assert_eq!((icon.w, icon.h), (16, 16));
+            assert!(icon.px.iter().any(|p| p >> 24 > 0), "{kind:?} is empty");
+        }
+        assert!(device_icon(DeviceKind::Other, 16, (255, 255, 255)).is_none());
     }
 
     #[test]

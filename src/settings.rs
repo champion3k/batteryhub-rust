@@ -1,7 +1,7 @@
 //! Per-device low-battery warning levels. Each edition keeps its own list under its settings key
 //! (HKCU\Software\BatteryHub\<Edition>\Thresholds, one DWORD per device key), so the two editions
 //! never share or overwrite each other's choices.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use windows::Win32::UI::WindowsAndMessaging::{AppendMenuW, CreatePopupMenu, HMENU, MF_CHECKED, MF_GRAYED, MF_POPUP, MF_SEPARATOR, MF_STRING, MF_UNCHECKED};
 
@@ -72,6 +72,28 @@ pub fn save_icon_sizes(settings_key: &str, sizes: &BTreeMap<String, i32>) -> boo
     inst::create(HKCU, settings_key).is_some_and(|k| k.set_string("DeviceIconSizes", text.trim_end()))
 }
 
+/// Device keys in the order the user arranged them (one per line).
+pub fn load_device_order(settings_key: &str) -> Vec<String> {
+    crate::util::reg_get_string(settings_key, "DeviceOrder")
+        .map(|text| text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
+pub fn save_device_order(settings_key: &str, order: &[String]) -> bool {
+    crate::util::reg_set_string(settings_key, "DeviceOrder", &order.join("\n"))
+}
+
+/// Device keys the user hid from the taskbar (one per line).
+pub fn load_hidden_devices(settings_key: &str) -> BTreeSet<String> {
+    crate::util::reg_get_string(settings_key, "HiddenDevices")
+        .map(|text| text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
+pub fn save_hidden_devices(settings_key: &str, hidden: &BTreeSet<String>) -> bool {
+    crate::util::reg_set_string(settings_key, "HiddenDevices", &hidden.iter().cloned().collect::<Vec<_>>().join("\n"))
+}
+
 /// Low = discharging, a known level, at or below the device's warning level.
 pub fn is_low(s: &DeviceStatus, threshold: i32) -> bool {
     !s.charging && !s.is_full() && s.connected && s.percent >= 0 && s.percent <= threshold
@@ -82,12 +104,22 @@ pub fn is_low(s: &DeviceStatus, threshold: i32) -> bool {
 /// Menu ids: BASE + device index * STRIDE + index into THRESHOLDS.
 pub const MENU_BASE: usize = 1000;
 const STRIDE: usize = 16;
+const ACTION_HIDE: usize = 7;
+const ACTION_UP: usize = 8;
+const ACTION_DOWN: usize = 9;
 pub const ICON_MENU_BASE: usize = 2000;
 const ICON_STRIDE: usize = 16;
 const ICON_SIZES: [i32; 6] = [12, 16, 20, 24, 28, 32];
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DeviceAction {
+    Hide,
+    Up,
+    Down,
+}
+
 /// Appends one submenu per device: "Name - 32%" > "Red warning at or below:" > 50% ... 5%.
-pub fn append_device_menus(menu: HMENU, devices: &[DeviceStatus], settings_key: &str) {
+pub fn append_device_menus(menu: HMENU, devices: &[DeviceStatus], settings_key: &str, hidden: &BTreeSet<String>) {
     let icon_sizes = load_icon_sizes(settings_key);
     unsafe {
         for (i, d) in devices.iter().enumerate() {
@@ -121,6 +153,11 @@ pub fn append_device_menus(menu: HMENU, devices: &[DeviceStatus], settings_key: 
                 }
                 let _ = AppendMenuW(sub, MF_STRING | MF_POPUP, icon_menu.0 as usize, &inst_str(i18n::t().icon));
             }
+            let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
+            let hide = if hidden.contains(&d.key) { i18n::t().show_device } else { i18n::t().hide_device };
+            let _ = AppendMenuW(sub, MF_STRING, MENU_BASE + i * STRIDE + ACTION_HIDE, &inst_str(hide));
+            let _ = AppendMenuW(sub, MF_STRING, MENU_BASE + i * STRIDE + ACTION_UP, &inst_str(i18n::t().move_up));
+            let _ = AppendMenuW(sub, MF_STRING, MENU_BASE + i * STRIDE + ACTION_DOWN, &inst_str(i18n::t().move_down));
             let label = format!("{}  ({})", d.name, d.charge_text());
             let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &inst_str(&label));
         }
@@ -132,6 +169,19 @@ pub fn decode_menu_id(id: usize) -> Option<(usize, i32)> {
     let rel = id.checked_sub(MENU_BASE)?;
     let (dev, j) = (rel / STRIDE, rel % STRIDE);
     THRESHOLDS.get(j).map(|t| (dev, *t))
+}
+
+/// Decodes a hide / move action from the same per-device submenu.
+pub fn decode_device_action(id: usize) -> Option<(usize, DeviceAction)> {
+    let rel = id.checked_sub(MENU_BASE)?;
+    let (dev, j) = (rel / STRIDE, rel % STRIDE);
+    let action = match j {
+        ACTION_HIDE => DeviceAction::Hide,
+        ACTION_UP => DeviceAction::Up,
+        ACTION_DOWN => DeviceAction::Down,
+        _ => return None,
+    };
+    Some((dev, action))
 }
 
 /// Decodes an icon menu id into (device index, action): 0 file, 1 auto, 2 reset.
@@ -161,5 +211,16 @@ mod tests {
             }
         }
         assert_eq!(decode_menu_id(3), None);
+    }
+
+    #[test]
+    fn device_actions_decode() {
+        for dev in 0..5 {
+            let base = MENU_BASE + dev * STRIDE;
+            assert_eq!(decode_device_action(base + ACTION_HIDE), Some((dev, DeviceAction::Hide)));
+            assert_eq!(decode_device_action(base + ACTION_UP), Some((dev, DeviceAction::Up)));
+            assert_eq!(decode_device_action(base + ACTION_DOWN), Some((dev, DeviceAction::Down)));
+            assert_eq!(decode_device_action(base), None);
+        }
     }
 }

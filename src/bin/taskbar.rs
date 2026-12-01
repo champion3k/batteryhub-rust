@@ -103,10 +103,42 @@ const ID_CHARGING_PULSE: usize = 124;
 const ID_LANG_UK: usize = 125;
 const ID_LANG_DE: usize = 126;
 const ID_LANG_ES: usize = 127;
+const ID_DISPLAY_PERCENT: usize = 128;
+const ID_DISPLAY_BATTERY: usize = 129;
+const ID_DISPLAY_BOTH: usize = 130;
 
 pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Main");
 const STRIP_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Strip");
 const SETTINGS_KEY: &str = batteryhub::install::TASKBAR.settings_key;
+
+/// What the taskbar strip shows for a battery level.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+enum ChargeDisplay {
+    /// Device icon + percentage (the original look).
+    #[default]
+    Percent,
+    /// A filled battery gauge, no text.
+    Battery,
+    /// Battery gauge followed by the percentage.
+    Both,
+}
+
+impl ChargeDisplay {
+    fn parse(s: &str) -> Self {
+        match s {
+            "battery" => Self::Battery,
+            "both" => Self::Both,
+            _ => Self::Percent,
+        }
+    }
+    fn setting(self) -> &'static str {
+        match self {
+            Self::Percent => "percent",
+            Self::Battery => "battery",
+            Self::Both => "both",
+        }
+    }
+}
 
 struct Tracked {
     status: DeviceStatus,
@@ -120,6 +152,10 @@ struct App {
     taskbar: HWND,
     devices: BTreeMap<String, Tracked>,
     order: Vec<String>,
+    /// Device keys hidden from the taskbar (still listed in the menu).
+    hidden: BTreeSet<String>,
+    /// Saved order, including devices that are not connected right now.
+    order_pref: Vec<String>,
     polling: bool,
     loaded: bool,
     /// A refresh started from the menu: show the ↻ indicator until it finishes.
@@ -188,6 +224,8 @@ struct App {
     pulse_dim: bool,
     /// "Charging pulse" menu setting (default on).
     pulse_enabled: bool,
+    /// Device icon + percentage, battery only, or battery + percentage.
+    display: ChargeDisplay,
     icon_cache: BTreeMap<String, Option<batteryhub::icons::Icon>>,
 }
 
@@ -256,6 +294,101 @@ struct Mask {
     w: i32,
     h: i32,
     a: Vec<u8>,
+}
+
+/// Point in a rounded rectangle, used to rasterise the battery gauge.
+fn in_round_rect(x: f64, y: f64, x0: f64, y0: f64, x1: f64, y1: f64, r: f64) -> bool {
+    if x < x0 || x > x1 || y < y0 || y > y1 {
+        return false;
+    }
+    let cx = x.clamp(x0 + r, x1 - r);
+    let cy = y.clamp(y0 + r, y1 - r);
+    let (dx, dy) = (x - cx, y - cy);
+    dx * dx + dy * dy <= r * r
+}
+
+/// A horizontal battery gauge: dark/transparent body with a 1.5 px outline, a terminal, and a
+/// rounded fill for `level` percent. Rendered with 4x supersampling and returned as RGBA.
+fn battery_icon(level: i32, fill: COLORREF, outline: COLORREF, scale: f32) -> batteryhub::icons::Icon {
+    let h = ((13.0 * scale).round() as i32).max(9);
+    let body_w = ((21.0 * scale).round() as i32).max(12);
+    let gap = ((1.5 * scale).round() as i32).max(1);
+    let term_w = ((3.0 * scale).round() as i32).max(2);
+    let w = body_w + gap + term_w;
+    let (fr, fg, fb) = split(fill);
+    let (or, og, ob) = split(outline);
+    let hf = h as f64;
+    let bw = body_w as f64;
+    let border = (1.5 * scale).max(1.0) as f64;
+    let inset = border + (1.2 * scale).max(0.8) as f64;
+    let body_r = (hf * 0.28).max(2.0);
+    let fill_r = (body_r - inset * 0.4).max(1.0);
+    let term_x = bw + gap as f64;
+    let term_r = (term_w as f64 * 0.35).max(0.6);
+    let (ty0, ty1) = (hf * 0.34, hf * 0.66);
+    let level = level.clamp(0, 100);
+    let inner_w = (bw - 2.0 * inset).max(1.0);
+    let fill_w = if level > 0 {
+        (inner_w * level as f64 / 100.0).max((1.5 * scale).max(1.0) as f64).min(inner_w)
+    } else {
+        0.0
+    };
+    let mut px = vec![0u32; (w * h) as usize];
+    let ss = 4;
+    for y in 0..h {
+        for x in 0..w {
+            let mut n = 0u32;
+            let (mut sr, mut sg, mut sb) = (0u32, 0u32, 0u32);
+            for sy in 0..ss {
+                for sx in 0..ss {
+                    let fx = x as f64 + (sx as f64 + 0.5) / ss as f64;
+                    let fy = y as f64 + (sy as f64 + 0.5) / ss as f64;
+                    let filled = fill_w > 0.0
+                        && in_round_rect(fx, fy, inset, inset, inset + fill_w, hf - inset, fill_r);
+                    let border_hit = in_round_rect(fx, fy, 0.0, 0.0, bw, hf, body_r)
+                        && !in_round_rect(fx, fy, border, border, bw - border, hf - border, (body_r - border).max(0.5));
+                    let terminal = in_round_rect(fx, fy, term_x, ty0, term_x + term_w as f64, ty1, term_r);
+                    let (r, g, b) = if filled {
+                        (fr, fg, fb)
+                    } else if border_hit || terminal {
+                        (or, og, ob)
+                    } else {
+                        continue;
+                    };
+                    n += 1;
+                    sr += r as u32;
+                    sg += g as u32;
+                    sb += b as u32;
+                }
+            }
+            if n > 0 {
+                let a = (n * 255 / (ss * ss)) as u32;
+                px[(y * w + x) as usize] = a << 24
+                    | ((sr / n) << 16)
+                    | ((sg / n) << 8)
+                    | (sb / n);
+            }
+        }
+    }
+    batteryhub::icons::Icon { w, h, px }
+}
+
+/// Fill of the battery gauge: grey asleep, green charging, blue full, red at the warning level,
+/// amber up to 50%, green above it.
+fn battery_fill_color(d: &DeviceStatus, light: bool, threshold: i32) -> COLORREF {
+    if d.asleep || !d.connected {
+        return if light { rgb(140, 140, 140) } else { rgb(130, 130, 130) };
+    }
+    if let Some(c) = ui::bolt_color(d, light) {
+        return c;
+    }
+    if settings::is_low(d, threshold) {
+        return ui::low_color(light);
+    }
+    if d.percent >= 0 && d.percent <= 50 {
+        return ui::amber_color(light);
+    }
+    ui::charging_color(light)
 }
 
 fn mask(text: &str, font: HFONT, dark_on_light: bool) -> Mask {
@@ -395,13 +528,67 @@ impl App {
         }
     }
 
-    fn visible(&self) -> Vec<DeviceStatus> {
+    /// Connected devices in display order, including hidden ones (for the menu).
+    fn connected(&self) -> Vec<DeviceStatus> {
         self.order
             .iter()
             .filter_map(|k| self.devices.get(k))
             .map(|t| t.status.clone())
             .filter(|s| s.connected)
             .collect()
+    }
+
+    /// Connected devices that are not hidden by the user (what the strip and tray show).
+    fn visible(&self) -> Vec<DeviceStatus> {
+        self.connected().into_iter().filter(|s| !self.hidden.contains(&s.key)).collect()
+    }
+
+    /// Places the current devices in the saved order; devices the user never moved keep the
+    /// order in which the drivers returned them.
+    fn apply_order_pref(&mut self) {
+        if self.order_pref.is_empty() {
+            return;
+        }
+        let mut out = Vec::with_capacity(self.order.len());
+        for k in &self.order_pref {
+            if self.order.contains(k) && !out.contains(k) {
+                out.push(k.clone());
+            }
+        }
+        for k in &self.order {
+            if !out.contains(k) {
+                out.push(k.clone());
+            }
+        }
+        self.order = out;
+    }
+
+    fn save_order(&mut self) {
+        let mut pref = self.order.clone();
+        for k in &self.order_pref {
+            if !pref.contains(k) {
+                pref.push(k.clone());
+            }
+        }
+        self.order_pref = pref;
+        settings::save_device_order(SETTINGS_KEY, &self.order_pref);
+    }
+
+    fn toggle_hidden(&mut self, key: &str) {
+        if !self.hidden.remove(key) {
+            self.hidden.insert(key.to_string());
+        }
+        settings::save_hidden_devices(SETTINGS_KEY, &self.hidden);
+        self.paint();
+    }
+
+    fn move_device(&mut self, key: &str, up: bool) {
+        let Some(i) = self.order.iter().position(|k| k == key) else { return };
+        let j = if up { i.checked_sub(1) } else { (i + 1 < self.order.len()).then_some(i + 1) };
+        let Some(j) = j else { return };
+        self.order.swap(i, j);
+        self.save_order();
+        self.paint();
     }
 
     /// Renders the strip and hands it to the layered window.
@@ -454,22 +641,28 @@ impl App {
             // Lightning bolt on power: green while charging, blue once it reached 100%.
             let bolt_color = ui::bolt_color(d, light);
             let mark = bolt_color.is_some();
+            let gauge = self.display != ChargeDisplay::Percent && d.percent >= 0;
             let icon_px = self.icon_sizes.get(&d.key).copied().unwrap_or(16) as f32;
             let custom = self.icon_for(&d.key).map(|icon| icon.scaled(px(icon_px)));
             let (icon_mask, icon) = match custom {
                 Some(icon) => (empty_mask(), Some(icon)),
                 None => {
                     let size = px(icon_px).max(8);
-                    let glyph_font = if size == px(16.0) { icons } else { make_font(size, 400, "Segoe Fluent Icons", "Segoe MDL2 Assets", 0) };
-                    let m = mask(&d.kind.glyph().to_string(), glyph_font, light);
-                    if glyph_font.0 != icons.0 {
-                        unsafe {
-                            let _ = DeleteObject(HGDIOBJ(glyph_font.0));
+                    if let Some(icon) = batteryhub::icons::device_icon(d.kind, size, split(fg)) {
+                        (empty_mask(), Some(icon))
+                    } else {
+                        let glyph_font = if size == px(16.0) { icons } else { make_font(size, 400, "Segoe Fluent Icons", "Segoe MDL2 Assets", 0) };
+                        let m = mask(&d.kind.glyph().to_string(), glyph_font, light);
+                        if glyph_font.0 != icons.0 {
+                            unsafe {
+                                let _ = DeleteObject(HGDIOBJ(glyph_font.0));
+                            }
                         }
+                        (m, None)
                     }
-                    (m, None)
                 }
             };
+            // The device icon stays in every mode; the battery gauge is added next to it.
             pieces.push(Piece {
                 dev: Some(i),
                 m: icon_mask,
@@ -478,35 +671,52 @@ impl App {
                 alpha,
                 gap_after: px(5.0),
             });
-            // On power without a reported percentage the bolt already shows the state; do not
-            // print a meaningless dash next to it.
-            let hide_level = d.percent < 0 && d.level_text.is_empty() && d.charging && !d.is_full();
-            if !hide_level {
-                let t = if !d.level_text.is_empty() && d.percent < 0 {
-                    d.level_text.clone()
-                } else if d.percent >= 0 {
-                    format!("{}%", d.percent)
-                } else {
-                    "—".into()
-                };
+            if gauge {
+                let icon = battery_icon(d.percent, battery_fill_color(d, light, threshold), fg, s);
                 pieces.push(Piece {
                     dev: Some(i),
-                    m: mask(&t, text, light),
-                    icon: None,
-                    color: level_color,
+                    m: empty_mask(),
+                    icon: Some(icon),
+                    color: fg,
                     alpha,
-                    gap_after: if mark { px(2.0) } else { 0 },
+                    gap_after: px(5.0),
                 });
             }
+            // In battery-only mode the filled gauge already carries the level and state.
+            let show_text = !gauge || self.display == ChargeDisplay::Both;
+            if show_text {
+                // On power without a reported percentage the bolt already shows the state; do not
+                // print a meaningless dash next to it.
+                let hide_level = d.percent < 0 && d.level_text.is_empty() && d.charging && !d.is_full();
+                if !hide_level {
+                    let t = if !d.level_text.is_empty() && d.percent < 0 {
+                        d.level_text.clone()
+                    } else if d.percent >= 0 {
+                        format!("{}%", d.percent)
+                    } else {
+                        "—".into()
+                    };
+                    pieces.push(Piece {
+                        dev: Some(i),
+                        m: mask(&t, text, light),
+                        icon: None,
+                        color: level_color,
+                        alpha,
+                        gap_after: if mark { px(2.0) } else { 0 },
+                    });
+                }
+            }
             if let Some(c) = bolt_color {
-                pieces.push(Piece {
-                    dev: Some(i),
-                    m: mask("\u{E945}", bolt, light),
-                    icon: None,
-                    color: c,
-                    alpha: if pulse { bolt_alpha } else { alpha },
-                    gap_after: 0,
-                });
+                if !gauge || self.display == ChargeDisplay::Both {
+                    pieces.push(Piece {
+                        dev: Some(i),
+                        m: mask("\u{E945}", bolt, light),
+                        icon: None,
+                        color: c,
+                        alpha: if pulse { bolt_alpha } else { alpha },
+                        gap_after: 0,
+                    });
+                }
             }
             if i + 1 < devices.len() {
                 pieces.last_mut().unwrap().gap_after = px(14.0);
@@ -1356,6 +1566,7 @@ impl App {
             self.devices.insert(s.key.clone(), Tracked { status: s, seen: now });
         }
         self.order.retain(|k| self.devices.contains_key(k));
+        self.apply_order_pref();
         let list: Vec<DeviceStatus> = self.devices.values().map(|t| t.status.clone()).collect();
         self.history.record(&list, batteryhub::history::now());
         if !notes.is_empty() {
@@ -1443,7 +1654,11 @@ impl App {
         self.offset_y = batteryhub::util::reg_get_dword(SETTINGS_KEY, "TaskbarOffsetY").unwrap_or(0) as i32;
         self.background = batteryhub::util::reg_get_dword(SETTINGS_KEY, "WidgetBackground").unwrap_or(0) != 0;
         self.pulse_enabled = charging_pulse();
+        self.display = charge_display();
         self.choice = widget_choice();
+        self.hidden = settings::load_hidden_devices(SETTINGS_KEY);
+        self.order_pref = settings::load_device_order(SETTINGS_KEY);
+        self.apply_order_pref();
         self.icon_paths = settings::load_icons(SETTINGS_KEY);
         self.icon_sizes = settings::load_icon_sizes(SETTINGS_KEY);
         self.icon_cache.clear();
@@ -1606,6 +1821,19 @@ fn do_not_disturb() -> bool {
 /// Pulsing charging bolt in the taskbar widget (default on).
 fn charging_pulse() -> bool {
     batteryhub::util::reg_get_dword(SETTINGS_KEY, "ChargingPulse").unwrap_or(1) != 0
+}
+
+/// How the taskbar shows a level (default: icon + percentage).
+fn charge_display() -> ChargeDisplay {
+    ChargeDisplay::parse(&batteryhub::util::reg_get_string(SETTINGS_KEY, "ChargeDisplay").unwrap_or_default())
+}
+
+fn set_charge_display(display: ChargeDisplay) {
+    batteryhub::util::reg_set_string(SETTINGS_KEY, "ChargeDisplay", display.setting());
+    with_app(|a| {
+        a.display = display;
+        a.paint();
+    });
 }
 
 /// Check for updates when BatteryHub starts (default off).
@@ -1807,15 +2035,15 @@ fn dbg_log(msg: &str) {
 /// The right-click menu (strip and fallback icons): per-device warning levels, refresh options, exit.
 unsafe fn show_menu() {
     unsafe {
-        let (main, devices) = with_app(|a| {
+        let (main, devices, hidden) = with_app(|a| {
             a.hide_tip();
-            (a.main, a.visible())
+            (a.main, a.connected(), a.hidden.clone())
         })
         .unwrap_or_default();
         if let Ok(menu) = CreatePopupMenu() {
             let txt = i18n::t();
             // One submenu per device: its charge state and the red warning level (50 ... 5%).
-            settings::append_device_menus(menu, &devices, SETTINGS_KEY);
+            settings::append_device_menus(menu, &devices, SETTINGS_KEY, &hidden);
             if !devices.is_empty() {
                 let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
             }
@@ -1856,6 +2084,22 @@ unsafe fn show_menu() {
                 ID_CHARGING_PULSE,
                 &windows::core::HSTRING::from(txt.charging_pulse),
             );
+            if let Ok(sub) = CreatePopupMenu() {
+                let current = charge_display();
+                let mut checked = ID_DISPLAY_PERCENT;
+                for (id, label, mode) in [
+                    (ID_DISPLAY_PERCENT, txt.show_percent, ChargeDisplay::Percent),
+                    (ID_DISPLAY_BATTERY, txt.show_battery, ChargeDisplay::Battery),
+                    (ID_DISPLAY_BOTH, txt.show_battery_percent, ChargeDisplay::Both),
+                ] {
+                    let _ = AppendMenuW(sub, MF_STRING, id, &windows::core::HSTRING::from(label));
+                    if current == mode {
+                        checked = id;
+                    }
+                }
+                let _ = CheckMenuRadioItem(sub, ID_DISPLAY_PERCENT as u32, ID_DISPLAY_BOTH as u32, checked as u32, MF_BYCOMMAND.0);
+                let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(txt.charge_indicator));
+            }
             if let Ok(sub) = CreatePopupMenu() {
                 let mut checked = ID_POSITION_CUSTOM;
                 for (i, px) in POSITION_OFFSETS.iter().enumerate() {
@@ -1998,6 +2242,9 @@ unsafe fn show_menu() {
                         a.paint();
                     });
                 }
+                ID_DISPLAY_PERCENT => set_charge_display(ChargeDisplay::Percent),
+                ID_DISPLAY_BATTERY => set_charge_display(ChargeDisplay::Battery),
+                ID_DISPLAY_BOTH => set_charge_display(ChargeDisplay::Both),
                 id if (ID_POSITION_FIRST..ID_POSITION_FIRST + POSITION_OFFSETS.len()).contains(&id) => {
                     let px = POSITION_OFFSETS[id - ID_POSITION_FIRST];
                     if px == 0 {
@@ -2080,7 +2327,16 @@ unsafe fn show_menu() {
                     SetTimer(Some(main), TIMER_POLL, minutes * 60_000, None);
                 }
                 id => {
-                    if let Some((dev, level)) = settings::decode_menu_id(id) {
+                    if let Some((dev, action)) = settings::decode_device_action(id) {
+                        if let Some(d) = devices.get(dev) {
+                            let key = d.key.clone();
+                            with_app(|a| match action {
+                                settings::DeviceAction::Hide => a.toggle_hidden(&key),
+                                settings::DeviceAction::Up => a.move_device(&key, true),
+                                settings::DeviceAction::Down => a.move_device(&key, false),
+                            });
+                        }
+                    } else if let Some((dev, level)) = settings::decode_menu_id(id) {
                         if let Some(d) = devices.get(dev) {
                             settings::set_threshold(SETTINGS_KEY, &d.key, level);
                             with_app(|a| a.paint());

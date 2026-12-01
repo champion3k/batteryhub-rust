@@ -288,7 +288,9 @@ pub fn open_report() -> bool {
 /// Live dashboard: a loopback-only HTTP server keeps the already open page updated every 2 s.
 pub fn open_live() -> bool {
     let Some(port) = live_server() else { return open_report() };
-    let url = format!("http://127.0.0.1:{port}/");
+    // Carry the widget language into the page, so a cookie from an earlier visit cannot open it
+    // in another language. Changing the language inside the page still wins until the next open.
+    let url = format!("http://127.0.0.1:{port}/?lang={}", i18n::current().code());
     unsafe {
         let r = ShellExecuteW(None, w!("open"), &HSTRING::from(url), None, None, SW_SHOWNORMAL);
         r.0 as isize > 32
@@ -639,6 +641,7 @@ function applyLang(code,persist){
   if(persist){
     try{localStorage.setItem('bh-lang',code)}catch(e){}
     try{document.cookie='bh-lang='+code+'; path=/; max-age=31536000; SameSite=Lax'}catch(e){}
+    try{history.replaceState(null,'',location.pathname)}catch(e){}
   }
 }
 function setup(){
@@ -646,9 +649,15 @@ function setup(){
   for(const l of LANGS){const o=document.createElement('option');o.value=l.c;o.textContent=l.n;langSel.appendChild(o);}
   let initial=DEFAULT_LANG;
   try{
+    const q=new URLSearchParams(location.search).get('lang');
     const saved=localStorage.getItem('bh-lang');
     const m=document.cookie.match(/(?:^|; )bh-lang=([a-z]{2})/);
-    if(saved) initial=saved; else if(m) initial=m[1];
+    if(q&&ALL[q]){
+      initial=q;
+      localStorage.setItem('bh-lang',q);
+      document.cookie='bh-lang='+q+'; path=/; max-age=31536000; SameSite=Lax';
+    } else if(saved&&ALL[saved]) initial=saved;
+    else if(m&&ALL[m[1]]) initial=m[1];
   }catch(e){}
   if(!ALL[initial]) initial=DEFAULT_LANG;
   L=ALL[initial]; document.documentElement.lang=initial; document.title=L.title; langSel.value=initial;
