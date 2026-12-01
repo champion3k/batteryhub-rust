@@ -1,4 +1,4 @@
-# BatteryHub v1.7.0 (Rust)
+# BatteryHub v1.7.1 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,15 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.7.0.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.7.1.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.7.1
+
+- **ASUS ROG Pelta** headset over its 2.4 GHz dongle (`0B05:1B84`) or USB-C cable (`0B05:1B82`). Battery and charging state are read through the read-only `0xCC` command channel on `FF00:0001`; nothing is written to the headset.
+- Protocol from the ASUS A501 HID protocol as documented by the Pelta Control and HaloBattery projects. Not verified on hardware yet — reports welcome in [#1](https://github.com/champion3k/batteryhub-rust/issues/1).
 
 ## New in v1.7.0
 

@@ -139,6 +139,7 @@
 | **IO by Red Square Aurora** | 2.4 ГГц `3554:FB08` / USB `3554:FB09` | 🟡 Добавлено по протоколу CompX |
 | **VXE R1 SE+ / R1 Pro Max / VGN Dragonfly 4K** | 2.4 ГГц `373B:1085`, `3554:F58A`, `3554:F505`; USB `3554:F58F`, `3554:F58C`, `3554:F506` | 🟡 Добавлено по протоколу CompX |
 | **VXE V1 / Siren V1** | Bluetooth | 🟡 Через уровень Windows; донгл 2.4 ГГц заряд не отдаёт |
+| **ASUS ROG Pelta** | 2.4 ГГц `0B05:1B84` / USB `0B05:1B82` | 🟡 Добавлено по протоколу A501, нужна проверка на живом устройстве |
 | Logitech, Razer, SteelSeries, Corsair, HyperX, Glorious, DualSense, Xbox, Bluetooth | — | ✅ Из upstream BatteryHub |
 
 > **HS5 V2:** донгл 2.4 ГГц передаёт только звук, медиа-клавиши и канал прошивки — заряд в нём отсутствует. Спарьте наушники по **Bluetooth** один раз; режим 2.4 ГГц можно оставить для звука, гарнитура держит оба подключения одновременно.
@@ -160,7 +161,7 @@
 
 ## Установка
 
-1. Скачайте **BatteryHub-Taskbar-Setup-v1.7.0.exe** из [Releases](../../releases/latest).
+1. Скачайте **BatteryHub-Taskbar-Setup-v1.7.1.exe** из [Releases](../../releases/latest).
 2. Запустите, выберите **Install**. Права администратора не нужны.
 3. Готово: виджет появится слева от часов. Правый клик — меню.
 

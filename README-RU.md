@@ -72,6 +72,7 @@
 - **IO by Red Square Aurora** — приёмник `3554:FB08` или кабель `3554:FB09`.
 - **VXE R1 SE+** — приёмник `373B:1085` или кабель `3554:F58F`; R1 Pro Max и VGN Dragonfly 4K читаются тем же протоколом.
 - **VXE V1 / Siren V1** — по Bluetooth, если Windows отдаёт уровень заряда. Донгл 2.4 ГГц передаёт только звук.
+- **ASUS ROG Pelta** — донгл 2.4 ГГц `0B05:1B84` или кабель `0B05:1B82`; протокол A501, нужна проверка на живом устройстве.
 - Любые другие устройства, которые BatteryHub умеет читать.
 
 Подробная таблица с состоянием проверки — в [README.md](README.md#поддерживаемые-устройства).
@@ -86,7 +87,7 @@
 
 ## Запуск
 
-Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.7.0.exe`.
+Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.7.1.exe`.
 
 Или из исходников:
 
@@ -98,7 +99,7 @@ cargo build --release
 Установка в `%LOCALAPPDATA%\Programs\BatteryHub\Taskbar` с автозапуском:
 
 ```powershell
-.\release\BatteryHub-Taskbar-Setup-v1.7.0.exe /install /S /autostart=yes
+.\release\BatteryHub-Taskbar-Setup-v1.7.1.exe /install /S /autostart=yes
 ```
 
 ## Язык

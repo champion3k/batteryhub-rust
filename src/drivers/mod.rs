@@ -2,6 +2,7 @@
 //! APIs), talks to the devices it recognises and appends what it finds to the PollContext.
 pub mod airpods;
 pub mod ajazz;
+pub mod asus_headset;
 pub mod attackshark;
 pub mod aula;
 pub mod blackshark;
