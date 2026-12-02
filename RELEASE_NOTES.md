@@ -49,6 +49,19 @@ Already installed? Use *Check for updates...* in the right-click menu (v1.1 and 
 - **VXE R1 SE+** mouse over its receiver or cable; the VXE R1 Pro Max and VGN Dragonfly 4K use the same protocol and are read too.
 - **VXE V1 / Siren V1** headset over Bluetooth, using the level Windows reports. Its 2.4 GHz audio dongle has no battery channel, so no percentage is available there.
 
+## New in v1.6.1
+
+- Right-click menu only, no separate settings window: warning levels, icons, position, language and updates live in the menu.
+- Live ETA in the tooltip: about how long until the device is empty, based on the local history.
+- The tray icon and the taskbar strip use the same warning levels and refresh choice.
+
+## New in v1.5.0
+
+- Notifications: low battery, charging started, fully charged; a *Do not disturb* switch.
+- Battery history: 24 hours / 7 days / 30 days, discharge rate and time to empty in the live dashboard.
+- Russian and English UI, switchable from the menu.
+- Update check moved to `champion3k/batteryhub-rust`.
+
 ## New in v1.4.1
 
 - Built with the Rust 2024 edition (was 2021). No change in behaviour.
