@@ -165,7 +165,7 @@
 
 ## Установка
 
-1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.1.exe** из [Releases](../../releases/latest).
+1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.2.exe** из [Releases](../../releases/latest).
 2. Запустите, выберите **Install**. Права администратора не нужны.
 3. Готово: виджет появится слева от часов. Правый клик — меню.
 
