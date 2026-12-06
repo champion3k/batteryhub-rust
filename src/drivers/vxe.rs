@@ -99,6 +99,7 @@ mod tests {
         let reading = |power| compx::Reading { level: 64, power, millivolts: 4000 };
         assert!(status(m, reading(1)).charging);
         assert!(status(m, reading(2)).full);
-        assert!(!status(m, reading(3)).charging);
+        assert!(status(m, reading(3)).charging);
+        assert!(!status(m, reading(0)).charging);
     }
 }

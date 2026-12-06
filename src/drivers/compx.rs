@@ -2,9 +2,10 @@
 //!
 //! A 17-byte report with id 0x08 asks for the power details: `08 04 00 ... <checksum>`, where the
 //! checksum is `0x55 - sum(bytes[0..16])`. The reply echoes the header and the command and carries
-//! the level in byte 6, the power state in byte 7 (0 = battery, 1 = charging, 2 = full, 3 = unknown)
-//! and big-endian millivolts in bytes 8..9. The collection is interface 1, usage page FF02, usage
-//! 0002, and its output report must be able to hold the 17-byte frame.
+//! the level in byte 6, the power state in byte 7 (0 = on battery, non-zero = on power; 1 charging,
+//! 2 full, 3 also seen on an IO Aurora receiver while charging) and big-endian millivolts in bytes
+//! 8..9. The collection is interface 1, usage page FF02, usage 0002, and its output report must be
+//! able to hold the 17-byte frame.
 //!
 //! Only the read-only power query is sent. Idle mice stop answering within seconds; callers keep
 //! their last value greyed while the receiver stays plugged in.
@@ -21,14 +22,16 @@ const READ_MS: u32 = 250;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Reading {
     pub level: u8,
-    /// 0 = on battery, 1 = charging, 2 = full, 3 = unknown.
+    /// 0 = on battery, non-zero = on power (1 charging, 2 full, 3 also seen while charging).
     pub power: u8,
     pub millivolts: u16,
 }
 
 impl Reading {
     pub fn charging(self) -> bool {
-        self.power == 1 || self.power == 2
+        // CompX reference implementations treat any non-zero power byte as "on power"; some
+        // IO Aurora receivers report 3 while the mouse is charging.
+        self.power != 0
     }
 }
 
@@ -121,7 +124,8 @@ mod tests {
     fn charging_and_full() {
         assert!(parse(&reply(76, 1)).unwrap().charging());
         assert!(parse(&reply(100, 2)).unwrap().charging());
-        assert!(!parse(&reply(76, 3)).unwrap().charging());
+        assert!(parse(&reply(76, 3)).unwrap().charging());
+        assert!(!parse(&reply(76, 0)).unwrap().charging());
     }
 
     #[test]
