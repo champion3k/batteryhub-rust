@@ -141,7 +141,7 @@
 | **Attack Shark R3 и Rongyuan-мыши** | 2.4 ГГц, `3151:402D` и др. | 🟡 Добавлено по протоколу Rongyuan |
 | **WOBKEY Rainy 75 Pro** | USB `320F:5055` / 2.4 ГГц `320F:5088` | 🟡 Добавлено, на живом устройстве не проверено |
 | **IO by Red Square Aurora** | 2.4 ГГц `3554:FB08` / USB `3554:FB09` | 🟡 Добавлено по протоколу CompX |
-| **VXE R1 SE+ / R1 Pro Max / VGN Dragonfly 4K** | 2.4 ГГц `373B:1085`, `3554:F58A`, `3554:F505`; USB `3554:F58F`, `3554:F58C`, `3554:F506` | 🟡 Добавлено по протоколу CompX |
+| **VXE R1 SE+ / R1 Pro Max / VGN Dragonfly 4K / Mouse 1K Dongle** | 2.4 ГГц `373B:1085`, `3554:F58A`, `3554:F505`, `3554:F58E`; USB `3554:F58F`, `3554:F58C`, `3554:F506` | 🟡 Добавлено по протоколу CompX |
 | **VXE V1 / Siren V1** | Bluetooth | 🟡 Через уровень Windows; донгл 2.4 ГГц заряд не отдаёт |
 | **ASUS ROG Pelta** | 2.4 ГГц `0B05:1B84` / USB `0B05:1B82` | 🟡 Добавлено по протоколу A501, нужна проверка на живом устройстве |
 | Logitech, Razer, SteelSeries, Corsair, HyperX, Glorious, DualSense, Xbox, Bluetooth | — | ✅ Из upstream BatteryHub |
@@ -165,7 +165,7 @@
 
 ## Установка
 
-1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.3.exe** из [Releases](../../releases/latest).
+1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.4.exe** из [Releases](../../releases/latest).
 2. Запустите, выберите **Install**. Права администратора не нужны.
 3. Готово: виджет появится слева от часов. Правый клик — меню.
 
@@ -206,7 +206,7 @@ cargo build --release
 - `src/drivers/rongyuan.rs` — Attack Shark R3 и другие Rongyuan-приёмники: `[00 F7]`, слоты клавиатуры/мыши.
 - `src/drivers/compx.rs` — общий протокол CompX: отчёт 8, контрольная сумма `0x55 - sum`, уровень и состояние питания.
 - `src/drivers/io_aurora.rs` — IO by Red Square Aurora: приёмник и кабель, один ключ устройства.
-- `src/drivers/vxe.rs` — VXE R1 SE+, R1 Pro Max, VGN Dragonfly 4K на CompX.
+- `src/drivers/vxe.rs` — VXE R1 SE+, R1 Pro Max, VGN Dragonfly 4K и VXE Mouse 1K Dongle на CompX.
 - `src/drivers/wobkey.rs` — WOBKEY Rainy 75 Pro на контроллере Evision: команда `0x1A`, 32-байтный отчёт, уровень в байте 8.
 - `src/i18n.rs` — пять языков интерфейса, меню, трей-подсказки и окно запроса поддержки.
 - `src/history.rs` — история заряда (TSV, 30 дней), HTML-график, живой прогноз до нуля, тема и переключатель языка на странице.

@@ -26,13 +26,14 @@ struct Model {
     cable: bool,
 }
 
-const MODELS: [Model; 6] = [
+const MODELS: [Model; 7] = [
     Model { vid: 0x3554, pid: 0xF58F, name: "VXE R1 SE+", key: "vxe:r1seplus", cable: true },
     Model { vid: 0x3554, pid: 0xF58C, name: "VXE R1 Pro Max", key: "vxe:r1promax", cable: true },
     Model { vid: 0x3554, pid: 0xF506, name: "VGN Dragonfly 4K", key: "vxe:dragonfly4k", cable: true },
     Model { vid: 0x373B, pid: 0x1085, name: "VXE R1 SE+", key: "vxe:r1seplus", cable: false },
     Model { vid: 0x3554, pid: 0xF58A, name: "VXE R1 Pro Max", key: "vxe:r1promax", cable: false },
     Model { vid: 0x3554, pid: 0xF505, name: "VGN Dragonfly 4K", key: "vxe:dragonfly4k", cable: false },
+    Model { vid: 0x3554, pid: 0xF58E, name: "VXE Mouse 1K Dongle", key: "vxe:mouse1k", cable: false },
 ];
 
 fn status(m: &Model, reading: compx::Reading) -> DeviceStatus {

@@ -74,7 +74,7 @@
 - **Attack Shark** — Xenta `1D57:FA60` и приёмники Rongyuan.
 - **WOBKEY Rainy 75 Pro** — USB `320F:5055` или 2.4 ГГц `320F:5088`.
 - **IO by Red Square Aurora** — приёмник `3554:FB08` или кабель `3554:FB09`.
-- **VXE R1 SE+** — приёмник `373B:1085` или кабель `3554:F58F`; R1 Pro Max и VGN Dragonfly 4K читаются тем же протоколом.
+- **VXE R1 SE+** — приёмник `373B:1085` или кабель `3554:F58F`; R1 Pro Max, VGN Dragonfly 4K и VXE Mouse 1K Dongle `3554:F58E` читаются тем же протоколом.
 - **VXE V1 / Siren V1** — по Bluetooth, если Windows отдаёт уровень заряда. Донгл 2.4 ГГц передаёт только звук.
 - **ASUS ROG Pelta** — донгл 2.4 ГГц `0B05:1B84` или кабель `0B05:1B82`; протокол A501, нужна проверка на живом устройстве.
 - Любые другие устройства, которые BatteryHub умеет читать.
@@ -91,7 +91,7 @@
 
 ## Запуск
 
-Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.3.exe`.
+Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.4.exe`.
 
 Или из исходников:
 
@@ -103,7 +103,7 @@ cargo build --release
 Установка в `%LOCALAPPDATA%\Programs\BatteryHub\Taskbar` с автозапуском:
 
 ```powershell
-.\release\BatteryHub-Taskbar-Setup-v1.9.3.exe /install /S /autostart=yes
+.\release\BatteryHub-Taskbar-Setup-v1.9.4.exe /install /S /autostart=yes
 ```
 
 ## Язык
