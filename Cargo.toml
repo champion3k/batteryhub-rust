@@ -58,6 +58,8 @@ features = [
   "Devices_Power",
   "System_Power",
   "Foundation_Collections",
+  "UI_Notifications",
+  "Data_Xml_Dom",
 ]
 
 [profile.release]

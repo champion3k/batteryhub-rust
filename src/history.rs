@@ -227,7 +227,7 @@ impl History {
 
 fn labels_json(t: &i18n::HistoryTexts) -> String {
     format!(
-        r#"{{"title":"{}","language":"{}","device":"{}","range":"{}","r24":"{}","r7":"{}","r30":"{}","latest":"{}","min":"{}","max":"{}","change":"{}","samples":"{}","rate":"{}","eta":"{}","no_data":"{}","charging":"{}","on_battery":"{}","chart_title":"{}","chart_sub":"{}","insufficient":"{}","generated":"{}","theme":"{}","light":"{}","dark":"{}","heatmap_title":"{}","heatmap_sub":"{}","event_charge":"{}","event_unplug":"{}","collapse":"{}","expand":"{}"}}"#,
+        r#"{{"title":"{}","language":"{}","device":"{}","range":"{}","r24":"{}","r7":"{}","r30":"{}","latest":"{}","min":"{}","max":"{}","change":"{}","samples":"{}","rate":"{}","eta":"{}","full":"{}","no_data":"{}","charging":"{}","on_battery":"{}","chart_title":"{}","chart_sub":"{}","insufficient":"{}","generated":"{}","theme":"{}","light":"{}","dark":"{}","heatmap_title":"{}","heatmap_sub":"{}","event_charge":"{}","event_unplug":"{}","collapse":"{}","expand":"{}"}}"#,
         json(t.title),
         json(t.language),
         json(t.device),
@@ -242,6 +242,7 @@ fn labels_json(t: &i18n::HistoryTexts) -> String {
         json(t.samples),
         json(t.rate),
         json(t.eta),
+        json(t.full),
         json(t.no_data),
         json(t.charging),
         json(t.on_battery),
@@ -716,7 +717,14 @@ function stats(){
   const dis=pts.filter(p=>!p.c);
   let rate=null;
   if(dis.length>1){const a=dis[0],b=dis[dis.length-1],h=(b.t-a.t)/3600;if(h>=.5&&a.p>b.p)rate=(a.p-b.p)/h;}
-  return {latest:last.p>=0?last.p:null,numeric:pts.length>0,min:pts.length?Math.min(...pts.map(p=>p.p)):null,max:pts.length?Math.max(...pts.map(p=>p.p)):null,change:pts.length>1?pts[pts.length-1].p-pts[0].p:null,rate,eta:rate&&!last.c&&last.p>0?last.p/rate:null,n:pts.length,charging:last.c};
+  let full=null;
+  if(last.c&&last.p>=0&&last.p<100){
+    let first=last;
+    for(let i=pts.length-1;i>=0&&pts[i].c;i--) first=pts[i];
+    const h=(last.t-first.t)/3600;
+    if(h>=.25&&last.p>first.p){const r=(last.p-first.p)/h;if(r>.02)full=Math.min(48,(100-last.p)/r);}
+  }
+  return {latest:last.p>=0?last.p:null,numeric:pts.length>0,min:pts.length?Math.min(...pts.map(p=>p.p)):null,max:pts.length?Math.max(...pts.map(p=>p.p)):null,change:pts.length>1?pts[pts.length-1].p-pts[0].p:null,rate,eta:rate&&!last.c&&last.p>0?last.p/rate:null,full,n:pts.length,charging:last.c};
 }
 function snap(){const s=document.createElement('canvas');s.width=c.width;s.height=c.height;s.getContext('2d').drawImage(c,0,0);return s;}
 function animateChart(old){
@@ -838,7 +846,9 @@ function draw(){
   $('min').textContent=s&&s.min!==null?s.min+'%':'—'; $('max').textContent=s&&s.max!==null?s.max+'%':'—';
   $('change').textContent=s&&s.change!==null?(s.change>0?'+':'')+s.change+'%':'—';
   $('rate').textContent=s&&s.rate?s.rate.toFixed(1)+' %/h':'—';
-  $('eta').textContent=s&&s.eta!==null?Math.round(s.eta)+' h':'—';
+  const etaVal=s?(s.charging?s.full:s.eta):null;
+  $('eta').textContent=etaVal!==null?Math.round(etaVal)+' h':'—';
+  $('l_eta').textContent=s&&s.charging?L.full:L.eta;
   $('count').textContent=s?s.n:'—';
   $('foot_left').textContent=s?s.n+' '+L.samples:'—';
   $('foot_right').textContent=L.generated+' '+new Date().toLocaleString();

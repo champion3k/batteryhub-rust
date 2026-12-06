@@ -1630,6 +1630,9 @@ impl App {
     fn show_notifications(&mut self, notes: &[(bool, String)]) {
         let warning = notes.iter().any(|n| n.0);
         let body = notes.iter().map(|n| n.1.as_str()).collect::<Vec<_>>().join("\n");
+        if batteryhub::toast::show("BatteryHub", &body, warning) {
+            return;
+        }
         unsafe {
             let hinst = GetModuleHandleW(None).unwrap_or_default();
             let icon = LoadIconW(Some(hinst.into()), windows::core::PCWSTR(std::ptr::without_provenance(1))).unwrap_or_default();
