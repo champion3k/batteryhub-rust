@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="390" viewBox="0 0 1200 390" role="img" aria-label="Три режима индикатора заряда: проценты, иконка батареи, батарея и проценты">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1220"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <radialGradient id="glow" cx="0.15" cy="0" r="0.8"><stop offset="0" stop-color="#0078D4" stop-opacity="0.25"/><stop offset="1" stop-color="#0078D4" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="390" rx="18" fill="url(#bg)"/><rect width="1200" height="390" rx="18" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1199" height="389" rx="17.5" fill="none" stroke="#243044"/>
+  <text x="48" y="42" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="3" fill="#7D8EA8">ИНДИКАТОР ЗАРЯДА</text>
+  <text x="1152" y="42" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="2" fill="#7D8EA8">ИКОНКА УСТРОЙСТВА ОСТАЁТСЯ РЯДОМ</text>
+
+  <g font-family="Segoe UI, system-ui, sans-serif">
+    <text x="48" y="104" font-size="17" font-weight="600" fill="#E6EDF3">Проценты</text>
+    <text x="48" y="126" font-size="12" fill="#8B98A9">классический вид: иконка + число</text>
+    <g transform="translate(620,80)">
+      <rect width="300" height="54" rx="10" fill="#1F1F1F" stroke="#333333"/>
+      <g transform="translate(16,17)" fill="none" stroke="#E6EDF3" stroke-width="1.5" stroke-linecap="round"><rect x="0.5" y="4.5" width="19" height="11" rx="2.5"/><path d="M4.5 8.5h1M8.5 8.5h1M12.5 8.5h1M16.5 8.5h1M6 12.5h8"/></g>
+      <text x="52" y="34" font-size="19" font-weight="600" fill="#E6EDF3">82%</text>
+    </g>
+
+    <text x="48" y="194" font-size="17" font-weight="600" fill="#E6EDF3">Иконка батареи</text>
+    <text x="48" y="216" font-size="12" fill="#8B98A9">без текста, только уровень и цвет</text>
+    <g transform="translate(620,170)">
+      <rect width="300" height="54" rx="10" fill="#1F1F1F" stroke="#333333"/>
+      <g transform="translate(16,17)" fill="none" stroke="#E6EDF3" stroke-width="1.5" stroke-linecap="round"><rect x="0.5" y="4.5" width="19" height="11" rx="2.5"/><path d="M4.5 8.5h1M8.5 8.5h1M12.5 8.5h1M16.5 8.5h1M6 12.5h8"/></g>
+      <g transform="translate(52,14)">
+        <rect x="0.5" y="0.5" width="80" height="25" rx="7" fill="none" stroke="#CFCFCF" stroke-width="2.4"/>
+        <rect x="83" y="8" width="4" height="10" rx="2" fill="#CFCFCF"/>
+        <rect x="6" y="6" width="56" height="14" rx="4" fill="#37D383"/>
+      </g>
+    </g>
+
+    <text x="48" y="284" font-size="17" font-weight="600" fill="#E6EDF3">Батарея + проценты</text>
+    <text x="48" y="306" font-size="12" fill="#8B98A9">батарея, число и молния при зарядке</text>
+    <g transform="translate(620,260)">
+      <rect width="340" height="54" rx="10" fill="#1F1F1F" stroke="#333333"/>
+      <g transform="translate(16,17)" fill="none" stroke="#E6EDF3" stroke-width="1.5" stroke-linecap="round"><rect x="0.5" y="4.5" width="19" height="11" rx="2.5"/><path d="M4.5 8.5h1M8.5 8.5h1M12.5 8.5h1M16.5 8.5h1M6 12.5h8"/></g>
+      <g transform="translate(52,14)">
+        <rect x="0.5" y="0.5" width="80" height="25" rx="7" fill="none" stroke="#CFCFCF" stroke-width="2.4"/>
+        <rect x="83" y="8" width="4" height="10" rx="2" fill="#CFCFCF"/>
+        <rect x="6" y="6" width="34" height="14" rx="4" fill="#FFB454"/>
+      </g>
+      <text x="150" y="35" font-size="19" font-weight="600" fill="#FFB454">47%</text>
+      <path d="M208 15l-6 8h3.6l-2.4 6 7.4-8.6h-3.6l1-5.4z" fill="#6CCB5F"/>
+    </g>
+  </g>
+
+  <text x="48" y="364" font-family="Segoe UI, system-ui, sans-serif" font-size="12" fill="#6C7A8C">Режим выбирается один раз для всех устройств: правый клик → «Индикатор заряда». Устройство можно скрыть или подвинуть в его подменю.</text>
+</svg>

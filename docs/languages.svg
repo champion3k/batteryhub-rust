@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-label="Меню BatteryHub с десятью языками интерфейса">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1220"/><stop offset="1" stop-color="#111827"/></linearGradient>
+    <radialGradient id="glow" cx="0.85" cy="0" r="0.8"><stop offset="0" stop-color="#6CCB5F" stop-opacity="0.14"/><stop offset="1" stop-color="#6CCB5F" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1200" height="430" rx="18" fill="url(#bg)"/><rect width="1200" height="430" rx="18" fill="url(#glow)"/>
+  <rect x="0.5" y="0.5" width="1199" height="429" rx="17.5" fill="none" stroke="#243044"/>
+  <text x="48" y="42" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="3" fill="#7D8EA8">ЯЗЫКИ ИНТЕРФЕЙСА</text>
+  <text x="1152" y="42" text-anchor="end" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="2" fill="#7D8EA8">МЕНЮ → ЯЗЫК</text>
+
+  <g transform="translate(48,66)">
+    <rect width="380" height="320" rx="8" fill="#2B2B2B" stroke="#3A3A3A"/>
+    <g font-family="Segoe UI, system-ui, sans-serif" font-size="15" fill="#E6EDF3">
+      <text x="58" y="29">English</text>
+      <g><path d="M22 42l6 6 12-13" fill="none" stroke="#E6EDF3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><text x="58" y="59">Русский</text></g>
+      <text x="58" y="89">Українська</text>
+      <text x="58" y="119">Deutsch</text>
+      <text x="58" y="149">Español</text>
+      <text x="58" y="179">Français</text>
+      <text x="58" y="209">Polski</text>
+      <text x="58" y="239">Português</text>
+      <text x="58" y="269">中文</text>
+      <text x="58" y="299">日本語</text>
+    </g>
+  </g>
+
+  <g font-family="Segoe UI, system-ui, sans-serif">
+    <text x="490" y="104" font-size="24" font-weight="700" fill="#E6EDF3">10 языков, один exe</text>
+    <text x="490" y="132" font-size="14" fill="#8B98A9">Выбор запоминается в реестре и переживает обновления.</text>
+    <g font-size="13" font-weight="600">
+      <rect x="490" y="168" width="120" height="38" rx="19" fill="#16233A" stroke="#27405F"/><text x="550" y="192" text-anchor="middle" fill="#CFE3FF">Меню и трей</text>
+      <rect x="622" y="168" width="150" height="38" rx="19" fill="#16233A" stroke="#27405F"/><text x="697" y="192" text-anchor="middle" fill="#CFE3FF">Уведомления</text>
+      <rect x="784" y="168" width="160" height="38" rx="19" fill="#16233A" stroke="#27405F"/><text x="864" y="192" text-anchor="middle" fill="#CFE3FF">История</text>
+      <rect x="956" y="168" width="150" height="38" rx="19" fill="#16233A" stroke="#27405F"/><text x="1031" y="192" text-anchor="middle" fill="#CFE3FF">Запрос</text>
+    </g>
+    <text x="490" y="246" font-size="13" fill="#8B98A9">Страница истории открывается на языке виджета; её собственный</text>
+    <text x="490" y="266" font-size="13" fill="#8B98A9">переключатель меняет язык только страницы и запоминается в cookie.</text>
+    <text x="490" y="300" font-size="12" fill="#6C7A8C">Новые языки: Français, Polski, Português, 中文, 日本語.</text>
+  </g>
+</svg>
