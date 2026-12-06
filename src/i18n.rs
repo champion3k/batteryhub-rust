@@ -16,9 +16,14 @@ pub enum Lang {
     Uk = 2,
     De = 3,
     Es = 4,
+    Fr = 5,
+    Pl = 6,
+    Pt = 7,
+    Zh = 8,
+    Ja = 9,
 }
 
-pub const ALL_LANGS: [Lang; 5] = [Lang::En, Lang::Ru, Lang::Uk, Lang::De, Lang::Es];
+pub const ALL_LANGS: [Lang; 10] = [Lang::En, Lang::Ru, Lang::Uk, Lang::De, Lang::Es, Lang::Fr, Lang::Pl, Lang::Pt, Lang::Zh, Lang::Ja];
 
 impl Lang {
     pub fn code(self) -> &'static str {
@@ -28,6 +33,11 @@ impl Lang {
             Self::Uk => "uk",
             Self::De => "de",
             Self::Es => "es",
+            Self::Fr => "fr",
+            Self::Pl => "pl",
+            Self::Pt => "pt",
+            Self::Zh => "zh",
+            Self::Ja => "ja",
         }
     }
 
@@ -38,6 +48,11 @@ impl Lang {
             Self::Uk => "Українська",
             Self::De => "Deutsch",
             Self::Es => "Español",
+            Self::Fr => "Français",
+            Self::Pl => "Polski",
+            Self::Pt => "Português",
+            Self::Zh => "中文",
+            Self::Ja => "日本語",
         }
     }
 
@@ -48,6 +63,11 @@ impl Lang {
             "uk" | "ua" | "ukrainian" => Some(Self::Uk),
             "de" | "german" | "deutsch" => Some(Self::De),
             "es" | "spanish" | "español" | "espanol" => Some(Self::Es),
+            "fr" | "french" | "français" | "francais" => Some(Self::Fr),
+            "pl" | "polish" | "polski" => Some(Self::Pl),
+            "pt" | "portuguese" | "português" | "portugues" => Some(Self::Pt),
+            "zh" | "chinese" | "中文" => Some(Self::Zh),
+            "ja" | "japanese" | "日本語" => Some(Self::Ja),
             _ => None,
         }
     }
@@ -63,6 +83,11 @@ fn system_lang() -> Lang {
         0x0022 => Lang::Uk,
         0x0007 => Lang::De,
         0x000A => Lang::Es,
+        0x000C => Lang::Fr,
+        0x0015 => Lang::Pl,
+        0x0016 => Lang::Pt,
+        0x0004 => Lang::Zh,
+        0x0011 => Lang::Ja,
         _ => Lang::En,
     }
 }
@@ -82,6 +107,11 @@ pub fn current() -> Lang {
         2 => Lang::Uk,
         3 => Lang::De,
         4 => Lang::Es,
+        5 => Lang::Fr,
+        6 => Lang::Pl,
+        7 => Lang::Pt,
+        8 => Lang::Zh,
+        9 => Lang::Ja,
         _ => Lang::En,
     }
 }
@@ -422,12 +452,297 @@ pub static ES: Texts = Texts {
     no_devices: "BatteryHub: no se encontraron dispositivos",
 };
 
+pub static FR: Texts = Texts {
+    language: "Langue",
+    refresh_devices: "Actualiser les appareils",
+    refresh_levels: "Actualiser les niveaux de batterie",
+    refresh_every: "Actualiser la batterie toutes les",
+    refresh_on_change: "Actualiser quand un appareil se connecte ou se déconnecte",
+    background: "Fond derrière le texte de la barre des tâches (barres transparentes)",
+    charging_pulse: "Faire pulser l’éclair de charge",
+    position: "Position sur la barre des tâches",
+    next_to_tray: "Près de la zone de notification",
+    height: "Hauteur sur la barre des tâches",
+    centred: "Centré",
+    show_widget_on: "Afficher le widget sur",
+    all_monitors: "Tous les écrans",
+    main_monitor_only: "Écran principal uniquement",
+    chosen_monitor_gone: "Écran choisi (non connecté, affiché sur l’écran principal)",
+    autostart: "Démarrer automatiquement avec Windows",
+    auto_update: "Rechercher automatiquement les mises à jour",
+    silent_update: "Installer les mises à jour sans demander",
+    request_support: "Demander la prise en charge d’un appareil...",
+    check_updates: "Rechercher des mises à jour...",
+    checking_updates: "Recherche de mises à jour...",
+    exit: "Quitter",
+    history: "Historique de batterie...",
+    icon: "Icône",
+    icon_file: "Choisir un fichier...",
+    icon_auto: "Trouver par nom",
+    icon_reset: "Réinitialiser l’icône",
+    icon_size: "Taille de l’icône",
+    icon_not_found: "Aucune image trouvée. Choisissez un fichier PNG/ICO.",
+    hide_device: "Masquer l’appareil",
+    show_device: "Afficher l’appareil",
+    move_up: "Monter",
+    move_down: "Descendre",
+    charge_indicator: "Indicateur de charge",
+    show_percent: "Pourcentage",
+    show_battery: "Icône de batterie",
+    show_battery_percent: "Batterie + pourcentage",
+    icon_set: "Jeu d’icônes",
+    icons_old: "Anciennes",
+    icons_new: "Nouvelles",
+    dnd: "Ne pas déranger",
+    red_warning: "Rouge à partir de :",
+    default_suffix: "  (par défaut)",
+    on_battery: "sur batterie",
+    charging: "en charge",
+    fully_charged: "complètement chargé",
+    disconnected: "déconnecté",
+    asleep_last: "en veille, dernier niveau connu",
+    asleep_suffix: " (en veille)",
+    full_suffix: " (plein)",
+    charging_suffix: " (en charge)",
+    no_devices: "BatteryHub : aucun appareil trouvé",
+    ..EN
+};
+
+pub static PL: Texts = Texts {
+    language: "Język",
+    refresh_devices: "Odśwież urządzenia",
+    refresh_levels: "Odśwież poziom baterii",
+    refresh_every: "Odświeżaj baterię co",
+    refresh_on_change: "Odświeżaj po podłączeniu lub odłączeniu urządzenia",
+    background: "Tło za tekstem paska zadań (dla przezroczystych pasków)",
+    charging_pulse: "Pulsujący piorun podczas ładowania",
+    position: "Pozycja na pasku zadań",
+    next_to_tray: "Obok obszaru powiadomień",
+    height: "Wysokość na pasku zadań",
+    centred: "Wyśrodkowane",
+    show_widget_on: "Pokaż widżet na",
+    all_monitors: "Wszystkie monitory",
+    main_monitor_only: "Tylko główny monitor",
+    chosen_monitor_gone: "Wybrany monitor (niepodłączony, pokazywany na głównym)",
+    autostart: "Uruchamiaj automatycznie z Windows",
+    auto_update: "Automatycznie sprawdzaj aktualizacje",
+    silent_update: "Instaluj aktualizacje bez pytania",
+    request_support: "Poproś o obsługę urządzenia...",
+    check_updates: "Sprawdź aktualizacje...",
+    checking_updates: "Sprawdzanie aktualizacji...",
+    exit: "Zakończ",
+    history: "Historia baterii...",
+    icon: "Ikona",
+    icon_file: "Wybierz plik...",
+    icon_auto: "Znajdź po nazwie",
+    icon_reset: "Przywróć ikonę",
+    icon_size: "Rozmiar ikony",
+    icon_not_found: "Nie znaleziono obrazu urządzenia. Wybierz PNG/ICO.",
+    hide_device: "Ukryj urządzenie",
+    show_device: "Pokaż urządzenie",
+    move_up: "Przesuń w górę",
+    move_down: "Przesuń w dół",
+    charge_indicator: "Wskaźnik naładowania",
+    show_percent: "Procent",
+    show_battery: "Ikona baterii",
+    show_battery_percent: "Bateria + procent",
+    icon_set: "Zestaw ikon",
+    icons_old: "Stare",
+    icons_new: "Nowe",
+    dnd: "Nie przeszkadzać",
+    red_warning: "Czerwony przy poziomie do:",
+    default_suffix: "  (domyślnie)",
+    on_battery: "na baterii",
+    charging: "ładowanie",
+    fully_charged: "w pełni naładowana",
+    disconnected: "odłączone",
+    asleep_last: "uśpione, ostatni znany poziom",
+    asleep_suffix: " (uśpione)",
+    full_suffix: " (pełna)",
+    charging_suffix: " (ładowanie)",
+    no_devices: "BatteryHub: nie znaleziono urządzeń",
+    ..EN
+};
+
+pub static PT: Texts = Texts {
+    language: "Idioma",
+    refresh_devices: "Atualizar dispositivos",
+    refresh_levels: "Atualizar níveis da bateria",
+    refresh_every: "Atualizar bateria a cada",
+    refresh_on_change: "Atualizar quando um dispositivo conectar ou desconectar",
+    background: "Fundo atrás do texto da barra de tarefas (para barras transparentes)",
+    charging_pulse: "Pulsar o raio durante o carregamento",
+    position: "Posição na barra de tarefas",
+    next_to_tray: "Ao lado da área de notificação",
+    height: "Altura na barra de tarefas",
+    centred: "Centralizado",
+    show_widget_on: "Mostrar widget em",
+    all_monitors: "Todos os monitores",
+    main_monitor_only: "Somente o monitor principal",
+    chosen_monitor_gone: "Monitor escolhido (desconectado, exibido no principal)",
+    autostart: "Iniciar automaticamente com o Windows",
+    auto_update: "Verificar atualizações automaticamente",
+    silent_update: "Instalar atualizações sem perguntar",
+    request_support: "Solicitar suporte para um dispositivo...",
+    check_updates: "Verificar atualizações...",
+    checking_updates: "Verificando atualizações...",
+    exit: "Sair",
+    history: "Histórico da bateria...",
+    icon: "Ícone",
+    icon_file: "Escolher arquivo...",
+    icon_auto: "Buscar por nome",
+    icon_reset: "Redefinir ícone",
+    icon_size: "Tamanho do ícone",
+    icon_not_found: "Imagem do dispositivo não encontrada. Escolha um PNG/ICO.",
+    hide_device: "Ocultar dispositivo",
+    show_device: "Mostrar dispositivo",
+    move_up: "Mover para cima",
+    move_down: "Mover para baixo",
+    charge_indicator: "Indicador de carga",
+    show_percent: "Porcentagem",
+    show_battery: "Ícone de bateria",
+    show_battery_percent: "Bateria + porcentagem",
+    icon_set: "Conjunto de ícones",
+    icons_old: "Antigos",
+    icons_new: "Novos",
+    dnd: "Não perturbar",
+    red_warning: "Vermelho em carga igual ou abaixo de:",
+    default_suffix: "  (padrão)",
+    on_battery: "na bateria",
+    charging: "carregando",
+    fully_charged: "totalmente carregado",
+    disconnected: "desconectado",
+    asleep_last: "em repouso, último nível conhecido",
+    asleep_suffix: " (em repouso)",
+    full_suffix: " (cheio)",
+    charging_suffix: " (carregando)",
+    no_devices: "BatteryHub: nenhum dispositivo encontrado",
+    ..EN
+};
+
+pub static ZH: Texts = Texts {
+    language: "语言",
+    refresh_devices: "刷新设备",
+    refresh_levels: "刷新电量",
+    refresh_every: "刷新电量间隔",
+    refresh_on_change: "设备连接或断开时刷新",
+    background: "任务栏文字后的背景（用于透明任务栏）",
+    charging_pulse: "充电时闪电闪烁",
+    position: "任务栏位置",
+    next_to_tray: "通知区域旁",
+    height: "任务栏高度",
+    centred: "居中",
+    show_widget_on: "显示小组件于",
+    all_monitors: "所有显示器",
+    main_monitor_only: "仅主显示器",
+    chosen_monitor_gone: "所选显示器（未连接，显示在主显示器）",
+    autostart: "随 Windows 自动启动",
+    auto_update: "自动检查更新",
+    silent_update: "静默安装更新",
+    request_support: "请求支持设备...",
+    check_updates: "检查更新...",
+    checking_updates: "正在检查更新...",
+    exit: "退出",
+    history: "电量历史...",
+    icon: "图标",
+    icon_file: "选择文件...",
+    icon_auto: "按名称查找",
+    icon_reset: "重置图标",
+    icon_size: "图标大小",
+    icon_not_found: "未找到设备图片。请选择 PNG/ICO。",
+    hide_device: "隐藏设备",
+    show_device: "显示设备",
+    move_up: "上移",
+    move_down: "下移",
+    charge_indicator: "电量显示",
+    show_percent: "百分比",
+    show_battery: "电池图标",
+    show_battery_percent: "电池 + 百分比",
+    icon_set: "图标集",
+    icons_old: "旧版",
+    icons_new: "新版",
+    dnd: "勿扰",
+    red_warning: "低于或等于以下电量时显示红色：",
+    default_suffix: "  （默认）",
+    on_battery: "使用电池",
+    charging: "充电中",
+    fully_charged: "已充满",
+    disconnected: "已断开",
+    asleep_last: "休眠，最后已知电量",
+    asleep_suffix: "（休眠）",
+    full_suffix: "（已满）",
+    charging_suffix: "（充电中）",
+    no_devices: "BatteryHub：未找到设备",
+    ..EN
+};
+
+pub static JA: Texts = Texts {
+    language: "言語",
+    refresh_devices: "デバイスを更新",
+    refresh_levels: "バッテリー残量を更新",
+    refresh_every: "バッテリー更新間隔",
+    refresh_on_change: "デバイスの接続・切断時に更新",
+    background: "タスクバー文字の背景（透明なタスクバー用）",
+    charging_pulse: "充電中に稲妻を点滅",
+    position: "タスクバー上の位置",
+    next_to_tray: "通知領域の横",
+    height: "タスクバー上の高さ",
+    centred: "中央",
+    show_widget_on: "ウィジェットを表示",
+    all_monitors: "すべてのモニター",
+    main_monitor_only: "メインモニターのみ",
+    chosen_monitor_gone: "選択したモニター（未接続、メインに表示）",
+    autostart: "Windows と一緒に自動起動",
+    auto_update: "自動的に更新を確認",
+    silent_update: "確認なしで更新をインストール",
+    request_support: "デバイスの対応をリクエスト...",
+    check_updates: "更新を確認...",
+    checking_updates: "更新を確認中...",
+    exit: "終了",
+    history: "バッテリー履歴...",
+    icon: "アイコン",
+    icon_file: "ファイルを選択...",
+    icon_auto: "名前で検索",
+    icon_reset: "アイコンをリセット",
+    icon_size: "アイコンサイズ",
+    icon_not_found: "デバイス画像が見つかりません。PNG/ICO を選択してください。",
+    hide_device: "デバイスを隠す",
+    show_device: "デバイスを表示",
+    move_up: "上へ移動",
+    move_down: "下へ移動",
+    charge_indicator: "残量表示",
+    show_percent: "パーセント",
+    show_battery: "バッテリーアイコン",
+    show_battery_percent: "バッテリー + パーセント",
+    icon_set: "アイコンセット",
+    icons_old: "旧",
+    icons_new: "新",
+    dnd: "邪魔しない",
+    red_warning: "次の残量以下で赤：",
+    default_suffix: "（既定）",
+    on_battery: "バッテリー",
+    charging: "充電中",
+    fully_charged: "満充電",
+    disconnected: "切断",
+    asleep_last: "スリープ中、最後の残量",
+    asleep_suffix: "（スリープ）",
+    full_suffix: "（満充電）",
+    charging_suffix: "（充電中）",
+    no_devices: "BatteryHub：デバイスが見つかりません",
+    ..EN
+};
+
 pub fn t() -> &'static Texts {
     match current() {
         Lang::Ru => &RU,
         Lang::Uk => &UK,
         Lang::De => &DE,
         Lang::Es => &ES,
+        Lang::Fr => &FR,
+        Lang::Pl => &PL,
+        Lang::Pt => &PT,
+        Lang::Zh => &ZH,
+        Lang::Ja => &JA,
         Lang::En => &EN,
     }
 }
@@ -589,12 +904,148 @@ pub static REPORT_ES: ReportTexts = ReportTexts {
     copy_failed: "No se pudo copiar al portapapeles. Inténtelo de nuevo.",
 };
 
+pub static REPORT_FR: ReportTexts = ReportTexts {
+    title: "BatteryHub : demander de l'assistance pour un appareil",
+    intro: "L'un de vos appareils n'est pas affiché ? Choisissez-le ci-dessous. Send ouvre un nouveau numéro sur la page GitHub du projet, rempli avec ce qui est affiché ici ; vous le vérifiez et le soumettez ici (un compte GitHub est nécessaire).",
+    device: "Appareil",
+    scanning_devices: "Appareils de numérisation...",
+    model: "Nom de l'appareil (tel qu'il est vendu)",
+    type_label: "Type",
+    type_names: ["souris", "clavier", "casque", "contrôleur", "autre"],
+    name: "Votre nom (facultatif, affiché dans le numéro GitHub)",
+    notes: "Y a-t-il autre chose que nous devrions savoir ? (facultatif)",
+    preview: "C’est exactement ce que contiendra le numéro GitHub (en anglais) :",
+    scanning_status: "Analyser vos appareils...",
+    copy: "Copier le rapport complet",
+    send: "Envoyer",
+    close: "Fermer",
+    not_in_list: "Mon appareil n'est pas dans cette liste",
+    pick_status: "Choisissez l'appareil qui n'est pas affiché. Les appareils dotés d'une interface ou d'un système audio spécifique au fournisseur sont répertoriés en premier.",
+    title_prefix: "Titre:",
+    empty_model: "(tapez le nom de l'appareil)",
+    opened: "GitHub ouvert dans votre navigateur avec la demande remplie. Vérifiez-la et cliquez sur Créer pour la soumettre. Merci!",
+    failed_copied: "Impossible d'ouvrir le navigateur. La demande est copiée : collez-la dans un nouveau numéro sur github.com/champion3k/batteryhub-rust/issues.",
+    failed: "Impossible d'ouvrir le navigateur. Veuillez ouvrir un nouveau numéro sur github.com/champion3k/batteryhub-rust/issues.",
+    copied_full: "Le rapport complet (avec chaque appareil que BatteryHub voit) est copié. Collez-le dans le problème GitHub si nous demandons plus de détails.",
+    copy_failed: "Impossible de copier dans le presse-papiers. Veuillez réessayer.",
+    ..REPORT_EN
+};
+pub static REPORT_PL: ReportTexts = ReportTexts {
+    title: "BatteryHub: poproś o pomoc dotyczącą urządzenia",
+    intro: "Czy jedno z Twoich urządzeń nie jest widoczne? Wybierz poniżej. Wyślij otwiera nowy numer na stronie projektu w GitHubie, wypełniony tym, co jest tutaj pokazane; sprawdzasz to i przesyłasz tam (wymagane jest konto GitHub).",
+    device: "Urządzenie",
+    scanning_devices: "Skanowanie urządzeń...",
+    model: "Nazwa urządzenia (w stanie sprzedaży)",
+    type_label: "Typ",
+    type_names: ["mysz", "klawiatura", "zestaw słuchawkowy", "kontroler", "Inny"],
+    name: "Twoje imię i nazwisko (opcjonalnie, pokazane w numerze GitHub)",
+    notes: "Coś jeszcze powinniśmy wiedzieć? (fakultatywny)",
+    preview: "Dokładnie to będzie zawierać numer GitHub (w języku angielskim):",
+    scanning_status: "Skanuję Twoje urządzenia...",
+    copy: "Skopiuj pełny raport",
+    send: "Wysłać",
+    close: "Zamknąć",
+    not_in_list: "Mojego urządzenia nie ma na tej liście",
+    pick_status: "Wybierz urządzenie, które nie jest widoczne. Urządzenia z interfejsem lub dźwiękiem specyficznym dla dostawcy są wymienione jako pierwsze.",
+    title_prefix: "Tytuł:",
+    empty_model: "(wpisz nazwę urządzenia)",
+    opened: "GitHub otworzył się w Twojej przeglądarce z wypełnionym żądaniem. Sprawdź je i kliknij Utwórz, aby je przesłać. Dziękuję!",
+    failed_copied: "Nie można otworzyć przeglądarki. Żądanie zostało skopiowane: wklej je do nowego wydania na stronie github.com/champion3k/batteryhub-rust/issues.",
+    failed: "Nie można otworzyć przeglądarki. Otwórz nowy numer na github.com/champion3k/batteryhub-rust/issues.",
+    copied_full: "Pełny raport (z każdym urządzeniem, które widzi BatteryHub) zostanie skopiowany. Wklej go do problemu GitHub, jeśli poprosimy o więcej szczegółów.",
+    copy_failed: "Nie udało się skopiować do schowka. Spróbuj ponownie.",
+    ..REPORT_EN
+};
+pub static REPORT_PT: ReportTexts = ReportTexts {
+    title: "BatteryHub: solicite suporte para um dispositivo",
+    intro: "Um dos seus dispositivos não é mostrado? Escolha abaixo. Send abre um novo fascículo na página GitHub do projeto, preenchido com o que é mostrado aqui; você verifica e envia lá (é necessária uma conta GitHub).",
+    device: "Dispositivo",
+    scanning_devices: "Verificando dispositivos...",
+    model: "Nome do dispositivo (conforme é vendido)",
+    type_label: "Tipo",
+    type_names: ["rato", "teclado", "fone de ouvido", "controlador", "outro"],
+    name: "Seu nome (opcional, mostrado na edição do GitHub)",
+    notes: "Mais alguma coisa que devemos saber? (opcional)",
+    preview: "Isso é exatamente o que o problema do GitHub conterá (em inglês):",
+    scanning_status: "Verificando seus dispositivos...",
+    copy: "Copiar relatório completo",
+    send: "Enviar",
+    close: "Fechar",
+    not_in_list: "Meu dispositivo não está nesta lista",
+    pick_status: "Escolha o dispositivo que não é mostrado. Os dispositivos com interface ou áudio específico do fornecedor são listados primeiro.",
+    title_prefix: "Título:",
+    empty_model: "(digite o nome do dispositivo)",
+    opened: "O GitHub foi aberto em seu navegador com a solicitação preenchida. Verifique e clique em Criar para enviá-la. Obrigado!",
+    failed_copied: "Não foi possível abrir o navegador. A solicitação foi copiada: cole-a em um novo problema em github.com/champion3k/batteryhub-rust/issues.",
+    failed: "Não foi possível abrir o navegador. Abra um novo problema em github.com/champion3k/batteryhub-rust/issues.",
+    copied_full: "O relatório completo (com todos os dispositivos que o BatteryHub vê) é copiado. Cole-o no problema do GitHub se solicitarmos mais detalhes.",
+    copy_failed: "Não foi possível copiar para a área de transferência. Por favor, tente novamente.",
+    ..REPORT_EN
+};
+pub static REPORT_ZH: ReportTexts = ReportTexts {
+    title: "BatteryHub：请求设备支持",
+    intro: "您的其中一台设备未显示吗？在下面选它。 Send 在项目的 GitHub 页面上打开一个新问题，填写此处显示的内容；你检查它并在那里提交（需要 GitHub 帐户）。",
+    device: "设备",
+    scanning_devices: "扫描设备...",
+    model: "设备名称（出售时的名称）",
+    type_label: "类型",
+    type_names: ["老鼠", "键盘", "耳机", "控制器", "其他"],
+    name: "您的姓名（可选，显示在 GitHub 问题中）",
+    notes: "还有什么我们应该知道的吗？ （选修的）",
+    preview: "这正是 GitHub 问题将包含的内容（英文）：",
+    scanning_status: "正在扫描您的设备...",
+    copy: "复制完整报告",
+    send: "发送",
+    close: "关闭",
+    not_in_list: "我的设备不在此列表中",
+    pick_status: "选择未显示的设备。首先列出具有供应商特定接口或音频的设备。",
+    title_prefix: "标题：",
+    empty_model: "（输入设备名称）",
+    opened: "GitHub 在浏览器中打开，并填写了请求。检查并单击“创建”以提交。谢谢你！",
+    failed_copied: "无法打开浏览器。复制请求：将其粘贴到 github.com/champion3k/batteryhub-rust/issues 上的新问题中。",
+    failed: "无法打开浏览器。请在 github.com/champion3k/batteryhub-rust/issues 上打开一个新问题。",
+    copied_full: "复制完整报告（包含 BatteryHub 看到的每台设备）。如果我们要求更多详细信息，请将其粘贴到 GitHub 问题中。",
+    copy_failed: "无法复制到剪贴板。请再试一次。",
+    ..REPORT_EN
+};
+pub static REPORT_JA: ReportTexts = ReportTexts {
+    title: "BatteryHub: デバイスのサポートをリクエストする",
+    intro: "デバイスの 1 つが表示されませんか?以下から選択してください。送信すると、プロジェクトの GitHub ページで新しい問題が開き、ここに示されている内容が入力されます。チェックしてそこに送信します (GitHub アカウントが必要です)。",
+    device: "デバイス",
+    scanning_devices: "デバイスをスキャンしています...",
+    model: "デバイス名 (販売当時)",
+    type_label: "タイプ",
+    type_names: ["ねずみ", "キーボード", "ヘッドセット", "コントローラ", "他の"],
+    name: "あなたの名前 (オプション、GitHub の問題に表示されます)",
+    notes: "他に知っておくべきことはありますか? (オプション)",
+    preview: "これはまさに GitHub の問題に含まれる内容です (英語)。",
+    scanning_status: "デバイスをスキャンしています...",
+    copy: "レポート全体をコピーする",
+    send: "送信",
+    close: "近い",
+    not_in_list: "私のデバイスはこのリストにありません",
+    pick_status: "表示されていないデバイスを選択します。ベンダー固有のインターフェイスまたはオーディオを備えたデバイスが最初にリストされます。",
+    title_prefix: "タイトル：",
+    empty_model: "(デバイス名を入力します)",
+    opened: "ブラウザで GitHub が開き、リクエストが入力されました。それを確認し、「作成」をクリックして送信します。ありがとう！",
+    failed_copied: "ブラウザを開けませんでした。リクエストがコピーされます。github.com/champion3k/batteryhub-rust/issues の新しい問題に貼り付けます。",
+    failed: "ブラウザを開けませんでした。 github.com/champion3k/batteryhub-rust/issues で新しい問題を開いてください。",
+    copied_full: "完全なレポート (BatteryHub が認識するすべてのデバイス) がコピーされます。詳細を問い合わせる場合は、それを GitHub の問題に貼り付けてください。",
+    copy_failed: "クリップボードにコピーできませんでした。もう一度試してください。",
+    ..REPORT_EN
+};
+
 pub fn report() -> &'static ReportTexts {
     match current() {
         Lang::Ru => &REPORT_RU,
         Lang::Uk => &REPORT_UK,
         Lang::De => &REPORT_DE,
         Lang::Es => &REPORT_ES,
+        Lang::Fr => &REPORT_FR,
+        Lang::Pl => &REPORT_PL,
+        Lang::Pt => &REPORT_PT,
+        Lang::Zh => &REPORT_ZH,
+        Lang::Ja => &REPORT_JA,
         Lang::En => &REPORT_EN,
     }
 }
@@ -803,12 +1254,188 @@ pub static HISTORY_ES: HistoryTexts = HistoryTexts {
     expand: "Expandir",
 };
 
+pub static HISTORY_FR: HistoryTexts = HistoryTexts {
+    title: "Historique de la batterie",
+    language: "Langue",
+    device: "Appareil",
+    range: "P?riode",
+    h24: "24 heures",
+    d7: "7 jours",
+    d30: "30 jours",
+    latest: "Dernier",
+    minimum: "Minimum",
+    maximum: "Maximum",
+    change: "Changement",
+    samples: "échantillons",
+    rate: "Décharge",
+    eta: "Il est temps de vider",
+    full: "Il est temps d'être plein",
+    no_data: "Pas d'historique pour l'instant. Laissez BatteryHub fonctionner pendant un moment.",
+    charging: "Chargement",
+    on_battery: "Sur batterie",
+    chart_title: "Niveau de batterie",
+    chart_sub: "Survolez le graphique pour les valeurs exactes",
+    insufficient: "Pas encore assez de données pour une estimation",
+    generated: "Généré",
+    theme: "Thème",
+    light: "Thème lumière",
+    dark: "Thème sombre",
+    heatmap_title: "Le mois en un coup d'œil",
+    heatmap_sub: "Charge moyenne par heure, 30 derniers jours",
+    event_charge: "au pouvoir",
+    event_unplug: "débranché",
+    collapse: "Effondrement",
+    expand: "Développer",
+    ..HISTORY_EN
+};
+pub static HISTORY_PL: HistoryTexts = HistoryTexts {
+    title: "Historia baterii",
+    language: "Język",
+    device: "Urządzenie",
+    range: "Zakres",
+    h24: "24 godziny",
+    d7: "7 dni",
+    d30: "30 dni",
+    latest: "Najnowszy",
+    minimum: "Minimum",
+    maximum: "Maksymalny",
+    change: "Zmiana",
+    samples: "próbki",
+    rate: "Wypisać",
+    eta: "Czas opróżnić",
+    full: "Czas na pełnię",
+    no_data: "Nie ma jeszcze historii. Pozwól BatteryHub działać przez chwilę.",
+    charging: "Ładowanie",
+    on_battery: "Na baterii",
+    chart_title: "Poziom baterii",
+    chart_sub: "Najedź kursorem na wykres, aby wyświetlić dokładne wartości",
+    insufficient: "Za mało danych do oszacowania",
+    generated: "Wygenerowano",
+    theme: "Temat",
+    light: "Lekki motyw",
+    dark: "Ciemny motyw",
+    heatmap_title: "Miesiąc w skrócie",
+    heatmap_sub: "Średnie ładowanie na godzinę, ostatnie 30 dni",
+    event_charge: "na mocy",
+    event_unplug: "odłączony",
+    collapse: "Zawalić się",
+    expand: "Zwiększać",
+    ..HISTORY_EN
+};
+pub static HISTORY_PT: HistoryTexts = HistoryTexts {
+    title: "Histórico da bateria",
+    language: "Linguagem",
+    device: "Dispositivo",
+    range: "Faixa",
+    h24: "24 horas",
+    d7: "7 dias",
+    d30: "30 dias",
+    latest: "Mais recente",
+    minimum: "Mínimo",
+    maximum: "Máximo",
+    change: "Mudar",
+    samples: "amostras",
+    rate: "Descarga",
+    eta: "Hora de esvaziar",
+    full: "Hora de completar",
+    no_data: "Ainda não há história. Deixe o BatteryHub funcionar por um tempo.",
+    charging: "Carregando",
+    on_battery: "Na bateria",
+    chart_title: "Nível da bateria",
+    chart_sub: "Passe o mouse no gráfico para obter valores exatos",
+    insufficient: "Ainda não há dados suficientes para uma estimativa",
+    generated: "Gerado",
+    theme: "Tema",
+    light: "Tema claro",
+    dark: "Tema escuro",
+    heatmap_title: "Visão geral do mês",
+    heatmap_sub: "Cobrança média por hora, últimos 30 dias",
+    event_charge: "no poder",
+    event_unplug: "desconectado",
+    collapse: "Colapso",
+    expand: "Expandir",
+    ..HISTORY_EN
+};
+pub static HISTORY_ZH: HistoryTexts = HistoryTexts {
+    title: "电池历史",
+    language: "语言",
+    device: "设备",
+    range: "范围",
+    h24: "24小时",
+    d7: "7天",
+    d30: "30天",
+    latest: "最新的",
+    minimum: "最低限度",
+    maximum: "最大限度",
+    change: "改变",
+    samples: "样品",
+    rate: "释放",
+    eta: "清空时间",
+    full: "满时间",
+    no_data: "还没有历史记录。让 BatteryHub 运行一段时间。",
+    charging: "收费",
+    on_battery: "使用电池",
+    chart_title: "电池电量",
+    chart_sub: "将鼠标悬停在图表上以获取精确值",
+    insufficient: "还没有足够的数据来进行估计",
+    generated: "生成",
+    theme: "主题",
+    light: "浅色主题",
+    dark: "深色主题",
+    heatmap_title: "月份一览",
+    heatmap_sub: "过去 30 天按小时平均收费",
+    event_charge: "通电",
+    event_unplug: "拔掉插头",
+    collapse: "坍塌",
+    expand: "扩张",
+    ..HISTORY_EN
+};
+pub static HISTORY_JA: HistoryTexts = HistoryTexts {
+    title: "バッテリー履歴",
+    language: "言語",
+    device: "デバイス",
+    range: "範囲",
+    h24: "24時間",
+    d7: "7日間",
+    d30: "30日",
+    latest: "最新",
+    minimum: "最小",
+    maximum: "最大",
+    change: "変化",
+    samples: "サンプル",
+    rate: "放電",
+    eta: "空になる時間",
+    full: "満席までの時間",
+    no_data: "まだ履歴がありません。 BatteryHub をしばらく実行させます。",
+    charging: "充電",
+    on_battery: "バッテリー駆動",
+    chart_title: "バッテリー残量",
+    chart_sub: "グラフにカーソルを置くと正確な値が表示されます",
+    insufficient: "推定するにはまだ十分なデータがありません",
+    generated: "生成された",
+    theme: "テーマ",
+    light: "ライトテーマ",
+    dark: "ダークテーマ",
+    heatmap_title: "月の概要",
+    heatmap_sub: "過去 30 日間の時間ごとの平均料金",
+    event_charge: "電源が入っている",
+    event_unplug: "プラグが抜かれた",
+    collapse: "崩壊",
+    expand: "拡大する",
+    ..HISTORY_EN
+};
+
 pub fn history_for(lang: Lang) -> &'static HistoryTexts {
     match lang {
         Lang::Ru => &HISTORY_RU,
         Lang::Uk => &HISTORY_UK,
         Lang::De => &HISTORY_DE,
         Lang::Es => &HISTORY_ES,
+        Lang::Fr => &HISTORY_FR,
+        Lang::Pl => &HISTORY_PL,
+        Lang::Pt => &HISTORY_PT,
+        Lang::Zh => &HISTORY_ZH,
+        Lang::Ja => &HISTORY_JA,
         Lang::En => &HISTORY_EN,
     }
 }
@@ -824,6 +1451,11 @@ pub fn low_battery(name: &str, percent: i32) -> String {
         Lang::De => format!("Schwacher Akku: {name} — {percent}%"),
         Lang::Es => format!("Batería baja: {name} — {percent}%"),
         Lang::En => format!("Low battery: {name} — {percent}%"),
+        Lang::Fr => format!("Batterie faible : {name} — {percent}%"),
+        Lang::Pl => format!("Niski poziom baterii: {name} — {percent}%"),
+        Lang::Pt => format!("Bateria fraca: {name} — {percent}%"),
+        Lang::Zh => format!("电量低：{name} — {percent}%"),
+        Lang::Ja => format!("バッテリー残量低下：{name} — {percent}%"),
     }
 }
 
@@ -834,6 +1466,11 @@ pub fn charging_started(name: &str) -> String {
         Lang::De => format!("Laden gestartet: {name}"),
         Lang::Es => format!("Carga iniciada: {name}"),
         Lang::En => format!("Charging started: {name}"),
+        Lang::Fr => format!("Charge démarrée : {name}"),
+        Lang::Pl => format!("Rozpoczęto ładowanie: {name}"),
+        Lang::Pt => format!("Carregamento iniciado: {name}"),
+        Lang::Zh => format!("开始充电：{name}"),
+        Lang::Ja => format!("充電を開始：{name}"),
     }
 }
 
@@ -854,6 +1491,9 @@ pub fn duration(hours: f64) -> String {
         Lang::En if hours < 1.0 => format!("{:.0} min", (hours * 60.0).max(1.0)),
         Lang::En if hours < 24.0 => format!("{:.0} h", hours.max(1.0)),
         Lang::En => format!("{:.0} d", (hours / 24.0).max(1.0)),
+        _ if hours < 1.0 => format!("{:.0} min", (hours * 60.0).max(1.0)),
+        _ if hours < 24.0 => format!("{:.0} h", hours.max(1.0)),
+        _ => format!("{:.0} d", (hours / 24.0).max(1.0)),
     }
 }
 
@@ -864,6 +1504,11 @@ pub fn fully_charged(name: &str) -> String {
         Lang::De => format!("{name}: voll geladen"),
         Lang::Es => format!("{name}: completamente cargado"),
         Lang::En => format!("{name}: fully charged"),
+        Lang::Fr => format!("{name} : complètement chargé"),
+        Lang::Pl => format!("{name}: w pełni naładowana"),
+        Lang::Pt => format!("{name}: totalmente carregado"),
+        Lang::Zh => format!("{name}：已充满"),
+        Lang::Ja => format!("{name}：満充電"),
     }
 }
 
@@ -874,6 +1519,7 @@ pub fn update_title() -> &'static str {
         Lang::De => "BatteryHub - Nach Updates suchen",
         Lang::Es => "BatteryHub - Buscar actualizaciones",
         Lang::En => "BatteryHub - Check for updates",
+        _ => "BatteryHub - Check for updates",
     }
 }
 
@@ -909,6 +1555,14 @@ pub fn interval(minutes: u32) -> String {
         (Lang::En, 30) => "30 minutes".into(),
         (Lang::En, 60) => "1 hour".into(),
         (Lang::En, m) => format!("{m} minutes"),
+        (Lang::Fr, 1) => "1 minute".into(),
+        (Lang::Fr, m) => format!("{m} minutes"),
+        (Lang::Pl, 1) => "1 minuta".into(),
+        (Lang::Pl, m) => format!("{m} minut"),
+        (Lang::Pt, 1) => "1 minuto".into(),
+        (Lang::Pt, m) => format!("{m} minutos"),
+        (Lang::Zh, m) => format!("{m} 分钟"),
+        (Lang::Ja, m) => format!("{m} 分"),
     }
 }
 
@@ -919,6 +1573,7 @@ pub fn px_left(px: u32) -> String {
         Lang::De => format!("{px} px nach links"),
         Lang::Es => format!("{px} px a la izquierda"),
         Lang::En => format!("{px} px to the left"),
+        _ => format!("{px} px to the left"),
     }
 }
 
@@ -929,6 +1584,7 @@ pub fn px_up(px: i32) -> String {
         Lang::De => format!("{px} px nach oben"),
         Lang::Es => format!("{px} px hacia arriba"),
         Lang::En => format!("{px} px up"),
+        _ => format!("{px} px up"),
     }
 }
 
@@ -939,6 +1595,7 @@ pub fn px_down(px: i32) -> String {
         Lang::De => format!("{px} px nach unten"),
         Lang::Es => format!("{px} px hacia abajo"),
         Lang::En => format!("{px} px down"),
+        _ => format!("{px} px down"),
     }
 }
 
@@ -949,6 +1606,7 @@ pub fn custom_offset(px: i32, key: &str) -> String {
         Lang::De => format!("Benutzerdefiniert ({px} px, {key} in der Registry)"),
         Lang::Es => format!("Personalizado ({px} px, {key} en el registro)"),
         Lang::En => format!("Custom ({px} px, {key} in the registry)"),
+        _ => format!("Custom ({px} px, {key} in the registry)"),
     }
 }
 
@@ -959,6 +1617,7 @@ pub fn only(label: &str) -> String {
         Lang::De => format!("Nur {label}"),
         Lang::Es => format!("Solo {label}"),
         Lang::En => format!("{label} only"),
+        _ => format!("{label} only"),
     }
 }
 
@@ -969,6 +1628,7 @@ pub fn display(n: &str) -> String {
         Lang::De => format!("Monitor {n}"),
         Lang::Es => format!("Pantalla {n}"),
         Lang::En => format!("Display {n}"),
+        _ => format!("Display {n}"),
     }
 }
 
@@ -979,6 +1639,7 @@ pub fn other_monitor() -> &'static str {
         Lang::De => "Anderer Monitor",
         Lang::Es => "Otro monitor",
         Lang::En => "Other monitor",
+        _ => "Other monitor",
     }
 }
 
@@ -1011,6 +1672,7 @@ pub fn up_to_date(current_version: &str, latest: &str) -> String {
         Lang::De => format!("Keine neuen Updates.\n\nSie haben die neueste Version ({current_version}).\nNeueste Version auf GitHub: {latest}."),
         Lang::Es => format!("No hay actualizaciones nuevas.\n\nTiene la última versión ({current_version}).\nÚltima versión en GitHub: {latest}."),
         Lang::En => format!("No new updates.\n\nYou have the latest version ({current_version}).\nLatest release on GitHub: {latest}."),
+        _ => format!("No new updates.\n\nYou have the latest version ({current_version}).\nLatest release on GitHub: {latest}."),
     }
 }
 
@@ -1021,6 +1683,7 @@ pub fn check_failed(error: &str, repo: &str) -> String {
         Lang::De => format!("Updates konnten nicht geprüft werden:\n{error}\n\nNeue Versionen auch auf GitHub:\nhttps://github.com/{repo}/releases"),
         Lang::Es => format!("No se pudieron buscar actualizaciones:\n{error}\n\nLas versiones nuevas también están en GitHub:\nhttps://github.com/{repo}/releases"),
         Lang::En => format!("Could not check for updates:\n{error}\n\nNew versions are also on GitHub:\nhttps://github.com/{repo}/releases"),
+        _ => format!("Could not check for updates:\n{error}\n\nNew versions are also on GitHub:\nhttps://github.com/{repo}/releases"),
     }
 }
 
@@ -1041,6 +1704,7 @@ pub fn update_available(from: &str, to: &str) -> String {
         Lang::En => format!(
             "A new update is available:\n\n        {from}  ->  {to}\n\nDo you want to update now?\n\nThe setup is downloaded from GitHub, checked against the release's SHA-256 checksum and started; it keeps your settings and autostart."
         ),
+        _ => format!("A new update is available:\n\n        {from}  ->  {to}\n\nDo you want to update now?\n\nThe setup is downloaded from GitHub, checked against the release's SHA-256 checksum and started; it keeps your settings and autostart."),
     }
 }
 
@@ -1051,6 +1715,7 @@ pub fn could_not_start_setup(error: &str, path: &str) -> String {
         Lang::De => format!("Setup konnte nicht gestartet werden:\n{error}\n\n{path}"),
         Lang::Es => format!("No se pudo iniciar el instalador:\n{error}\n\n{path}"),
         Lang::En => format!("Could not start the setup:\n{error}\n\n{path}"),
+        _ => format!("Could not start the setup:\n{error}\n\n{path}"),
     }
 }
 
@@ -1061,6 +1726,7 @@ pub fn could_not_download(error: &str) -> String {
         Lang::De => format!("Das Update konnte nicht geladen werden:\n{error}"),
         Lang::Es => format!("No se pudo descargar la actualización:\n{error}"),
         Lang::En => format!("The update could not be downloaded:\n{error}"),
+        _ => format!("The update could not be downloaded:\n{error}"),
     }
 }
 
@@ -1071,6 +1737,7 @@ pub fn update_finished(from: &str, to: &str) -> String {
         Lang::De => format!("Update installiert.\n\nBatteryHub wurde aktualisiert:  {from}  ->  {to}\n\nEinstellungen und Autostart bleiben erhalten."),
         Lang::Es => format!("Actualización instalada.\n\nBatteryHub se actualizó:  {from}  ->  {to}\n\nLa configuración y el inicio automático se conservaron."),
         Lang::En => format!("Update finished.\n\nBatteryHub was updated:  {from}  ->  {to}\n\nYour settings and autostart were kept."),
+        _ => format!("Update finished.\n\nBatteryHub was updated:  {from}  ->  {to}\n\nYour settings and autostart were kept."),
     }
 }
 
@@ -1081,6 +1748,7 @@ pub fn auto_update_on() -> &'static str {
         Lang::De => "Die automatische Updateprüfung ist an.\n\nBatteryHub sucht nur beim Start nach einer neuen Version (bei der Windows-Anmeldung oder wenn Sie es manuell starten), nicht während des Betriebs. Wird eine gefunden, fragt es nach dem Update (oder installiert es im Hintergrund, wenn \"Updates ohne Nachfrage installieren\" an ist).",
         Lang::Es => "La búsqueda automática de actualizaciones está activada.\n\nBatteryHub busca una versión nueva solo al iniciarse (al entrar en Windows o al abrirlo manualmente), no mientras se ejecuta. Si encuentra una, pregunta si actualizar (o, con \"Instalar actualizaciones sin preguntar\", la instala en segundo plano).",
         Lang::En => "Automatic update check is on.\n\nBatteryHub looks for a new version only when it starts (at sign-in or when you start it), not while it runs. When there is one, it asks you whether to update (or, with \"Install updates silently\", installs it in the background).",
+        _ => "Automatic update check is on.\n\nBatteryHub looks for a new version only when it starts (at sign-in or when you start it), not while it runs. When there is one, it asks you whether to update (or, with \"Install updates silently\", installs it in the background).",
     }
 }
 
@@ -1091,5 +1759,6 @@ pub fn silent_update_on() -> &'static str {
         Lang::De => "Stille Updates sind an.\n\nWenn BatteryHub startet und eine neue Version findet, lädt es sie von GitHub, prüft die SHA-256-Summe und installiert sie im Hintergrund, ohne Nachfrage und ohne Fenster. Einstellungen und Autostart bleiben erhalten.",
         Lang::Es => "Las actualizaciones silenciosas están activadas.\n\nCuando BatteryHub se inicia y encuentra una versión nueva, la descarga de GitHub, comprueba su SHA-256 y la instala en segundo plano, sin preguntas ni ventanas. La configuración y el inicio automático se conservan.",
         Lang::En => "Silent updates are on.\n\nWhen BatteryHub starts and finds a new version, it downloads it from GitHub, checks its SHA-256 checksum and installs it in the background, without asking and without showing anything. Your settings and autostart are kept.",
+        _ => "Silent updates are on.\n\nWhen BatteryHub starts and finds a new version, it downloads it from GitHub, checks its SHA-256 checksum and installs it in the background, without asking and without showing anything. Your settings and autostart are kept.",
     }
 }

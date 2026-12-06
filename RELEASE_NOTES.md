@@ -14,6 +14,7 @@ Already installed? Use *Check for updates...* in the right-click menu (v1.1 and 
 ## New in v1.9.3
 
 - **Native Windows toasts** — low battery, charging started and fully charged now go to the Windows notification center as real toasts, registered under a per-app AUMID. If the system refuses them, the old tray balloon is still used.
+- **Five new interface languages** — French, Polish, Portuguese, Chinese and Japanese join English, Russian, Ukrainian, German and Spanish. Menus, tooltips, notifications, the history dashboard and the device request window use the selected language.
 - **Time to full** — the live dashboard shows *Time to full* instead of *Time to empty* while a device is charging, estimated from the current charging segment.
 
 ## New in v1.9.2

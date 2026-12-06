@@ -108,6 +108,11 @@ const ID_DISPLAY_BATTERY: usize = 129;
 const ID_DISPLAY_BOTH: usize = 130;
 const ID_ICONS_OLD: usize = 131;
 const ID_ICONS_NEW: usize = 132;
+const ID_LANG_FR: usize = 133;
+const ID_LANG_PL: usize = 134;
+const ID_LANG_PT: usize = 135;
+const ID_LANG_ZH: usize = 136;
+const ID_LANG_JA: usize = 137;
 
 pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Main");
 const STRIP_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Strip");
@@ -2246,6 +2251,11 @@ unsafe fn show_menu() {
                     (Lang::Uk, ID_LANG_UK),
                     (Lang::De, ID_LANG_DE),
                     (Lang::Es, ID_LANG_ES),
+                    (Lang::Fr, ID_LANG_FR),
+                    (Lang::Pl, ID_LANG_PL),
+                    (Lang::Pt, ID_LANG_PT),
+                    (Lang::Zh, ID_LANG_ZH),
+                    (Lang::Ja, ID_LANG_JA),
                 ] {
                     let mark = if lang == l { MF_CHECKED } else { MF_UNCHECKED };
                     let _ = AppendMenuW(sub, MF_STRING | mark, id, &windows::core::HSTRING::from(l.native_name()));
@@ -2366,6 +2376,11 @@ unsafe fn show_menu() {
                 ID_LANG_UK => i18n::set(Lang::Uk),
                 ID_LANG_DE => i18n::set(Lang::De),
                 ID_LANG_ES => i18n::set(Lang::Es),
+                ID_LANG_FR => i18n::set(Lang::Fr),
+                ID_LANG_PL => i18n::set(Lang::Pl),
+                ID_LANG_PT => i18n::set(Lang::Pt),
+                ID_LANG_ZH => i18n::set(Lang::Zh),
+                ID_LANG_JA => i18n::set(Lang::Ja),
                 ID_DND => {
                     let on = !do_not_disturb();
                     save_dword("DoNotDisturb", on as u32);
