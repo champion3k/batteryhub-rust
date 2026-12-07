@@ -1,4 +1,4 @@
-# BatteryHub v1.9.5 (Rust)
+# BatteryHub v1.9.6 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,14 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.9.5.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.9.6.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.9.6
+
+- **Attack Shark R1 frame layout** ? the R1 sends `03 MM 40 NN ST` (level before state), while older Xenta mice send `03 MM 40 ST NN`. The parser now detects the order from the values, fixing the 1?10% reading and the missing charging state.
 
 ## New in v1.9.5
 

@@ -30,11 +30,19 @@ const CHARGING: u8 = 0x03;
 const WAIT_MS: u64 = 5500;
 
 /// Decodes one input report (report ID included): Some((level, state)).
+///
+/// Most Xenta receivers send `03 MM 40 ST NN`, but the Attack Shark R1 sends the level and
+/// state the other way round: `03 MM 40 NN ST`. A state is always 1..3, a percentage is 0..100,
+/// so a value <= 3 in the last byte identifies the swapped layout.
 pub fn decode(r: &[u8]) -> Option<(i32, u8)> {
-    if r.len() < 5 || r[0] != 0x03 || r[2] != 0x40 || r[4] > 100 {
+    if r.len() < 5 || r[0] != 0x03 || r[2] != 0x40 || r[3] > 100 || r[4] > 100 {
         return None;
     }
-    Some((r[4] as i32, r[3]))
+    if r[4] <= 3 && r[3] > 3 {
+        Some((r[3] as i32, r[4]))
+    } else {
+        Some((r[4] as i32, r[3]))
+    }
 }
 
 /// Picks the reading from the frames seen during one poll: the first one confirmed by an equal
@@ -123,6 +131,16 @@ mod tests {
         assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x01, 0x4B]), Some((75, ON_BATTERY)));
         assert_eq!(decode(&[0x03, 0x55, 0x40, 0x03, 0x32]), Some((50, CHARGING)));
         assert_eq!(decode(&[0x03, 0x00, 0x40, 0x02, 0x50]), Some((80, ON_POWER)));
+    }
+
+    #[test]
+    fn r1_swaps_level_and_state() {
+        // Attack Shark R1: 100 % on the cable, state last.
+        assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x64, 0x03]), Some((100, CHARGING)));
+        // Same layout on battery at 57 %.
+        assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x39, 0x01]), Some((57, ON_BATTERY)));
+        // The classic layout must stay intact.
+        assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x01, 0x64]), Some((100, ON_BATTERY)));
     }
 
     #[test]
