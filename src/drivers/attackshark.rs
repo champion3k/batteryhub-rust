@@ -23,6 +23,8 @@ use crate::util::hex4;
 
 const VID: u16 = 0x1D57;
 const RECEIVER: u16 = 0xFA60;
+/// The R1 on its charging cable: it leaves the radio and enumerates as this wired device.
+const WIRED: u16 = 0x2155;
 const ON_BATTERY: u8 = 0x01;
 const ON_POWER: u8 = 0x02;
 const CHARGING: u8 = 0x03;
@@ -30,19 +32,11 @@ const CHARGING: u8 = 0x03;
 const WAIT_MS: u64 = 5500;
 
 /// Decodes one input report (report ID included): Some((level, state)).
-///
-/// Most Xenta receivers send `03 MM 40 ST NN`, but the Attack Shark R1 sends the level and
-/// state the other way round: `03 MM 40 NN ST`. A state is always 1..3, a percentage is 0..100,
-/// so a value <= 3 in the last byte identifies the swapped layout.
 pub fn decode(r: &[u8]) -> Option<(i32, u8)> {
-    if r.len() < 5 || r[0] != 0x03 || r[2] != 0x40 || r[3] > 100 || r[4] > 100 {
+    if r.len() < 5 || r[0] != 0x03 || r[2] != 0x40 || r[4] > 100 {
         return None;
     }
-    if r[4] <= 3 && r[3] > 3 {
-        Some((r[3] as i32, r[4]))
-    } else {
-        Some((r[4] as i32, r[3]))
-    }
+    Some((r[4] as i32, r[3]))
 }
 
 /// Picks the reading from the frames seen during one poll: the first one confirmed by an equal
@@ -69,6 +63,15 @@ fn base() -> DeviceStatus {
     }
 }
 
+fn wired_status() -> DeviceStatus {
+    DeviceStatus {
+        via: "USB cable".into(),
+        charging: true,
+        hw: Some((VID, WIRED)),
+        ..base()
+    }
+}
+
 fn read_frames(d: &HidDev) -> Option<(i32, u8)> {
     let end = crate::util::Deadline::in_ms(WAIT_MS);
     let mut frames = Vec::new();
@@ -87,7 +90,16 @@ fn read_frames(d: &HidDev) -> Option<(i32, u8)> {
 }
 
 pub fn poll(ctx: &mut PollContext) {
-    for (vid, pid) in ctx.products(VID) {
+    let products = ctx.products(VID);
+    // On the charging cable the R1 leaves the radio and shows up as 1d57:2155. Its level is not
+    // available there, but the cable itself means "charging": keep one icon with the bolt.
+    if products.iter().any(|(_, pid)| *pid == WIRED) {
+        ctx.claim(VID, RECEIVER);
+        ctx.claim(VID, WIRED);
+        ctx.add(wired_status(), VID, WIRED);
+        return;
+    }
+    for (vid, pid) in products {
         if pid != RECEIVER {
             continue;
         }
@@ -134,13 +146,13 @@ mod tests {
     }
 
     #[test]
-    fn r1_swaps_level_and_state() {
-        // Attack Shark R1: 100 % on the cable, state last.
-        assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x64, 0x03]), Some((100, CHARGING)));
-        // Same layout on battery at 57 %.
-        assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x39, 0x01]), Some((57, ON_BATTERY)));
-        // The classic layout must stay intact.
-        assert_eq!(decode(&[0x03, 0xE5, 0x40, 0x01, 0x64]), Some((100, ON_BATTERY)));
+    fn wired_cable_keeps_the_same_key_and_charges() {
+        let w = wired_status();
+        assert_eq!(w.key, base().key);
+        assert_eq!(w.via, "USB cable");
+        assert!(w.charging);
+        assert_eq!(w.percent, -1);
+        assert_eq!(w.hw, Some((VID, WIRED)));
     }
 
     #[test]

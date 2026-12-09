@@ -190,7 +190,7 @@
 | **Dark Project HS5 V2** | **Bluetooth** | ✅ Проверено; по 2.4 ГГц заряд не отдаётся |
 | **Sony DualSense / DualShock 4** | USB / Bluetooth | ✅ Драйвер Sony |
 | **AULA F75 / F87 Pro / F99** | 2.4 ГГц, `3554:FA09` | 🟡 Добавлено, на живом F75 не проверено |
-| **Attack Shark** на Xenta | 2.4 ГГц, `1D57:FA60` | ✅ Протокол Xenta |
+| **Attack Shark** на Xenta | 2.4 ГГц `1D57:FA60`; кабель `1D57:2155` | ✅ Протокол Xenta; на кабеле показывается зарядка без процента |
 | **Attack Shark R3 и Rongyuan-мыши** | 2.4 ГГц, `3151:402D` и др. | 🟡 Добавлено по протоколу Rongyuan |
 | **WOBKEY Rainy 75 Pro** | USB `320F:5055` / 2.4 ГГц `320F:5088` | 🟡 Добавлено, на живом устройстве не проверено |
 | **IO by Red Square Aurora** | 2.4 ГГц `3554:FB08` / USB `3554:FB09` | 🟡 Добавлено по протоколу CompX |
@@ -218,7 +218,7 @@
 
 ## Установка
 
-1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.6.exe** из [Releases](../../releases/latest).
+1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.7.exe** из [Releases](../../releases/latest).
 2. Запустите, выберите **Install**. Права администратора не нужны.
 3. Готово: виджет появится слева от часов. Правый клик — меню.
 

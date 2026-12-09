@@ -85,7 +85,7 @@
 - **Dark Project HS5 V2** — по Bluetooth. Донгл 2.4 ГГц заряд не передаёт.
 - **Sony DualSense / DualShock 4** — USB или Bluetooth.
 - **AULA F75 / F87 Pro / F99** — 2.4 ГГц, `3554:FA09`.
-- **Attack Shark** — Xenta `1D57:FA60` и приёмники Rongyuan.
+- **Attack Shark** — Xenta `1D57:FA60`, на кабеле `1D57:2155` показывается зарядка; плюс приёмники Rongyuan.
 - **WOBKEY Rainy 75 Pro** — USB `320F:5055` или 2.4 ГГц `320F:5088`.
 - **IO by Red Square Aurora** — приёмник `3554:FB08` или кабель `3554:FB09`.
 - **VXE R1 SE+** — приёмник `373B:1085` или кабель `3554:F58F`; R1 Pro Max, VGN Dragonfly 4K и VXE Mouse 1K Dongle `3554:F58E` читаются тем же протоколом.
@@ -105,7 +105,7 @@
 
 ## Запуск
 
-Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.6.exe`.
+Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.7.exe`.
 
 Или из исходников:
 
@@ -117,7 +117,7 @@ cargo build --release
 Установка в `%LOCALAPPDATA%\Programs\BatteryHub\Taskbar` с автозапуском:
 
 ```powershell
-.\release\BatteryHub-Taskbar-Setup-v1.9.6.exe /install /S /autostart=yes
+.\release\BatteryHub-Taskbar-Setup-v1.9.7.exe /install /S /autostart=yes
 ```
 
 ## Язык
