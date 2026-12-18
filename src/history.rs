@@ -227,7 +227,7 @@ impl History {
 
 fn labels_json(t: &i18n::HistoryTexts) -> String {
     format!(
-        r#"{{"title":"{}","language":"{}","device":"{}","range":"{}","r24":"{}","r7":"{}","r30":"{}","latest":"{}","min":"{}","max":"{}","change":"{}","samples":"{}","rate":"{}","eta":"{}","full":"{}","no_data":"{}","charging":"{}","on_battery":"{}","chart_title":"{}","chart_sub":"{}","insufficient":"{}","generated":"{}","theme":"{}","light":"{}","dark":"{}","heatmap_title":"{}","heatmap_sub":"{}","event_charge":"{}","event_unplug":"{}","collapse":"{}","expand":"{}"}}"#,
+        r#"{{"title":"{}","language":"{}","device":"{}","range":"{}","r24":"{}","r7":"{}","r30":"{}","latest":"{}","min":"{}","max":"{}","change":"{}","samples":"{}","rate":"{}","eta":"{}","full":"{}","no_data":"{}","charging":"{}","on_battery":"{}","chart_title":"{}","chart_sub":"{}","insufficient":"{}","generated":"{}","theme":"{}","light":"{}","dark":"{}","heatmap_title":"{}","heatmap_sub":"{}","event_charge":"{}","event_unplug":"{}","collapse":"{}","expand":"{}","export_csv":"{}"}}"#,
         json(t.title),
         json(t.language),
         json(t.device),
@@ -259,6 +259,7 @@ fn labels_json(t: &i18n::HistoryTexts) -> String {
         json(t.event_unplug),
         json(t.collapse),
         json(t.expand),
+        json(t.export_csv),
     )
 }
 
@@ -478,6 +479,8 @@ h1{font-size:25px;margin:0;letter-spacing:.2px}
 .panel-sub{color:var(--muted);font-size:12px;margin-top:2px}
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .panel-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.export{padding:8px 11px;border:1px solid var(--input-border);border-radius:9px;background:var(--input);color:var(--text);font:inherit;cursor:pointer;white-space:nowrap}
+.export:disabled{opacity:.5;cursor:default}
 .collapse{width:32px;height:32px;padding:0;border:1px solid var(--input-border);border-radius:9px;background:var(--input);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .18s,border-color .18s}
 .collapse:hover{color:var(--text);border-color:var(--line-strong)}
 .collapse svg{width:16px;height:16px;transition:transform .25s ease}
@@ -539,6 +542,7 @@ footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);fo
     <div><div class="panel-title" id="chart_title"></div><div class="panel-sub" id="chart_sub"></div></div>
     <div class="panel-tools"><div class="toolbar"><select id="device"></select>
       <div class="range" id="ranges"><button data-r="86400" class="active" id="r24"></button><button data-r="604800" id="r7"></button><button data-r="2592000" id="r30"></button></div>
+      <button type="button" class="export" id="export_csv" disabled></button>
     </div><button type="button" class="collapse" data-panel="chart" aria-controls="chart_body" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
   </div>
   <div class="panel-body" id="chart_body">
@@ -621,6 +625,7 @@ function applyLabels(){
   $('l_min').textContent=L.min; $('l_max').textContent=L.max; $('l_change').textContent=L.change;
   $('l_rate').textContent=L.rate; $('l_eta').textContent=L.eta; $('samples_label').textContent=L.samples;
   $('chart_title').textContent=L.chart_title; $('chart_sub').textContent=L.chart_sub; $('legend_level').textContent=L.chart_title; $('legend_charge').textContent=L.charging;
+  $('export_csv').textContent=L.export_csv;
   $('hm_title').textContent=L.heatmap_title; $('hm_sub').textContent=L.heatmap_sub;
   $('generated').textContent=L.generated+' '+new Date().toLocaleString();
   $('theme_toggle').setAttribute('aria-label',L.theme);
@@ -667,6 +672,7 @@ function setup(){
   document.querySelectorAll('#theme_toggle button').forEach(b=>b.onclick=()=>applyTheme(b.dataset.mode,true));
   const sel=$('device'); for(const d of DEVICES){const o=document.createElement('option');o.value=d.k;o.textContent=d.n;sel.appendChild(o);}
   sel.onchange=()=>{const old=snap();device=sel.value;hover=null;draw();animateChart(old);};
+  $('export_csv').onclick=exportCsv;
   document.querySelectorAll('#ranges button').forEach(b=>b.onclick=()=>{
     const old=snap(); range=+b.dataset.r;
     document.querySelectorAll('#ranges button').forEach(x=>x.classList.toggle('active',x===b));
@@ -781,9 +787,28 @@ function chargeEvents(all){
   for(const s of all){const on=!!s.c;if(prev!==null&&on!==prev)ev.push({t:s.t,on});prev=on;}
   return ev.slice(-14);
 }
+function visibleSamples(){
+  const end=Math.floor(Date.now()/1000);
+  return DATA.filter(s=>s.k===device&&s.t>=end-range&&s.t<=end).sort((a,b)=>a.t-b.t);
+}
+function exportCsv(){
+  const samples=visibleSamples();
+  if(!samples.length) return;
+  const rows=samples.map(s=>[new Date(s.t*1000).toISOString(),s.p<0?'':s.p,s.c?'true':'false'].join(','));
+  const csv=['timestamp_utc,percent,charging',...rows].join('\r\n')+'\r\n';
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='batteryhub-history-'+range/3600+'h.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function draw(){
   animToken++;
-  const all=DATA.filter(s=>s.k===device&&s.t>=Date.now()/1000-range).sort((a,b)=>a.t-b.t);
+  const all=visibleSamples();
+  $('export_csv').disabled=all.length===0;
   cur=all.length?all[all.length-1]:null;
   pts=all.filter(s=>s.p>=0);
   const W=c.width,H=c.height,l=58,r=24,t=24,b=44,pw=W-l-r,ph=H-t-b,now=Math.floor(Date.now()/1000),start=now-range;

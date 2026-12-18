@@ -15,6 +15,10 @@ path = "src/lib.rs"
 name = "batteryhub-taskbar"
 path = "src/bin/taskbar.rs"
 
+[[bin]]
+name = "batteryhub-json"
+path = "src/bin/json.rs"
+
 [dependencies.image]
 version = "0.25"
 default-features = false

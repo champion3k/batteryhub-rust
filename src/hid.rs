@@ -274,6 +274,27 @@ impl HidDev {
         Self::strip(&tmp, got)
     }
 
+    /// Send an output report and wait for a matching input report within the read timeout.
+    pub(crate) fn ask<T>(
+        &self,
+        data: &[u8],
+        timeout_ms: u64,
+        parse: impl Fn(&[u8]) -> Option<T>,
+    ) -> Option<T> {
+        self.flush();
+        if !self.write(data) {
+            return None;
+        }
+        let deadline = crate::util::Deadline::in_ms(timeout_ms);
+        while !deadline.passed() {
+            let report = self.read(deadline.left_ms())?;
+            if let Some(value) = parse(&report) {
+                return Some(value);
+            }
+        }
+        None
+    }
+
     /// For collections without an interrupt OUT pipe: arms a read, sends `data` with
     /// HidD_SetOutputReport and returns the first input report.
     pub fn set_output_and_read(&self, data: &[u8], timeout_ms: u32) -> Option<Vec<u8>> {

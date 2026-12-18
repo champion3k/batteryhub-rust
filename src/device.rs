@@ -284,6 +284,10 @@ pub fn poll_hardware(ids: &[(u16, u16)]) -> Vec<DeviceStatus> {
     drivers::asus_headset::poll(&mut ctx);
     drivers::io_aurora::poll(&mut ctx);
     drivers::vxe::poll(&mut ctx);
+    drivers::keychron::poll(&mut ctx);
+    drivers::scyrox::poll(&mut ctx);
+    drivers::vaxee::poll(&mut ctx);
+    drivers::weikav_nut108::poll(&mut ctx);
     drivers::playstation::poll(&mut ctx);
     drivers::generic::poll(&mut ctx);
     ctx.out
@@ -408,6 +412,10 @@ fn poll_with(colls: Vec<HidColl>) -> Vec<DeviceStatus> {
     drivers::asus_headset::poll(&mut ctx);
     drivers::io_aurora::poll(&mut ctx);
     drivers::vxe::poll(&mut ctx);
+    drivers::keychron::poll(&mut ctx);
+    drivers::scyrox::poll(&mut ctx);
+    drivers::vaxee::poll(&mut ctx);
+    drivers::weikav_nut108::poll(&mut ctx);
     drivers::playstation::poll(&mut ctx);
     drivers::airpods::poll(&mut ctx);
     drivers::bluetooth::poll(&mut ctx);
