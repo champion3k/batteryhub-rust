@@ -15,7 +15,7 @@ use batteryhub::i18n::{self, Lang};
 use batteryhub::settings;
 use batteryhub::ui::{self, rgb, split};
 use batteryhub::{DeviceKind, DeviceStatus};
-use windows::core::w;
+use windows::core::{PCWSTR, w};
 use windows::Win32::Foundation::{GetLastError, COLORREF, ERROR_ALREADY_EXISTS, HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, SIZE, WPARAM};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -25,7 +25,7 @@ use windows::Win32::UI::Controls::{
     TTM_UPDATETIPTEXTW, TTS_ALWAYSTIP, TTS_NOPREFIX, TTTOOLINFOW,
 };
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-use windows::Win32::UI::Input::KeyboardAndMouse::{TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT};
+use windows::Win32::UI::Input::KeyboardAndMouse::{SetFocus, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT};
 use windows::Win32::UI::Shell::{
     Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP, NIIF_INFO, NIIF_WARNING, NIM_ADD, NIM_DELETE,
     NIM_MODIFY, NOTIFYICONDATAW,
@@ -52,6 +52,8 @@ const TIMER_UPDATED: usize = 7;
 const TIMER_NOTIFY: usize = 8;
 /// Repaints the charging bolt between full and dim while a device charges.
 const TIMER_PULSE: usize = 9;
+/// Retries a paused read once the fullscreen app is gone.
+const TIMER_PAUSED: usize = 10;
 const NOTIFY_UID: u32 = 0xFFFF_FF00;
 /// Automatic update check this long after start-up; when the network is not up yet (e.g. right
 /// at sign-in) it is tried again every AUTO_UPDATE_RETRY_MS, at most AUTO_UPDATE_RETRIES times.
@@ -113,6 +115,8 @@ const ID_LANG_PL: usize = 134;
 const ID_LANG_PT: usize = 135;
 const ID_LANG_ZH: usize = 136;
 const ID_LANG_JA: usize = 137;
+const ID_PAUSE_FULLSCREEN: usize = 138;
+const ID_NOTIFY_FULL: usize = 139;
 
 pub const MAIN_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Main");
 const STRIP_CLASS: windows::core::PCWSTR = w!("BatteryHub.Taskbar.Strip");
@@ -183,6 +187,10 @@ struct App {
     order: Vec<String>,
     /// Device keys hidden from the taskbar (still listed in the menu).
     hidden: BTreeSet<String>,
+    /// Device keys kept on the taskbar while disconnected (shown dimmed with the last level).
+    keep: BTreeSet<String>,
+    /// Custom device names (device key -> shown name).
+    names: BTreeMap<String, String>,
     /// Saved order, including devices that are not connected right now.
     order_pref: Vec<String>,
     polling: bool,
@@ -617,6 +625,14 @@ impl App {
             self.hidden.insert(key.to_string());
         }
         settings::save_hidden_devices(SETTINGS_KEY, &self.hidden);
+        self.paint();
+    }
+
+    fn toggle_keep(&mut self, key: &str) {
+        if !self.keep.remove(key) {
+            self.keep.insert(key.to_string());
+        }
+        settings::save_keep_devices(SETTINGS_KEY, &self.keep);
         self.paint();
     }
 
@@ -1502,6 +1518,12 @@ impl App {
             }
             return;
         }
+        if !self.manual && pause_fullscreen_enabled() && fullscreen_active() {
+            unsafe {
+                SetTimer(Some(self.main), TIMER_PAUSED, 5000, None);
+            }
+            return;
+        }
         self.polling = true;
         // Enumerate the devices again only when something may have changed; a periodic read
         // reuses the device list (and still notices added / removed HID devices).
@@ -1520,6 +1542,12 @@ impl App {
     /// a mouse is not a device change for Windows).
     fn start_quick(&mut self) {
         if self.polling || !refresh_on_change() {
+            return;
+        }
+        if pause_fullscreen_enabled() && fullscreen_active() {
+            unsafe {
+                SetTimer(Some(self.main), TIMER_PAUSED, 5000, None);
+            }
             return;
         }
         let mut ids: HashSet<(u16, u16)> = self.offline_hw.clone();
@@ -1547,6 +1575,7 @@ impl App {
     fn on_quick_result(&mut self, fresh: Vec<DeviceStatus>, ids: &[(u16, u16)]) {
         self.polling = false;
         let keys: HashSet<String> = fresh.iter().map(|s| s.key.clone()).collect();
+        let keep_now = self.keep.clone();
         self.devices.retain(|k, t| {
             let Some(hw) = t.status.hw else { return true };
             if !ids.contains(&hw) || keys.contains(k) {
@@ -1554,6 +1583,13 @@ impl App {
             }
             let present = batteryhub::device::hid_present(hw);
             match batteryhub::device::missing_device(Some(hw), present, t.status.grace_sec, t.seen.elapsed().as_secs(), MIN_GRACE_SEC) {
+                Missing::Remove if keep_now.contains(k) => {
+                    t.status.asleep = true;
+                    t.status.charging = false;
+                    t.status.full = false;
+                    t.status.eta_hours = None;
+                    true
+                }
                 Missing::Remove => false,
                 Missing::Asleep => {
                     t.status.asleep = true;
@@ -1579,6 +1615,9 @@ impl App {
         let dnd = do_not_disturb();
         let mut notes: Vec<(bool, String)> = Vec::new();
         for mut s in fresh {
+            if let Some(custom) = self.names.get(&s.key) {
+                s.name = custom.clone();
+            }
             let prev = self.devices.get(&s.key).map(|t| t.status.clone());
             if !self.order.contains(&s.key) {
                 self.order.push(s.key.clone());
@@ -1588,7 +1627,26 @@ impl App {
                 if let Some(hw) = s.hw {
                     self.offline_hw.insert(hw);
                 }
-                self.devices.remove(&s.key);
+                if self.keep.contains(&s.key) {
+                    // Keep the last reading on the taskbar, dimmed, while the device is gone.
+                    let mut kept = self.devices.get(&s.key).map(|t| t.status.clone()).unwrap_or(s);
+                    if kept.percent < 0 {
+                        if let Some(p) = self.history.last_percent(&kept.key) {
+                            kept.percent = p;
+                        }
+                    }
+                    if let Some(custom) = self.names.get(&kept.key) {
+                        kept.name = custom.clone();
+                    }
+                    kept.connected = true;
+                    kept.asleep = true;
+                    kept.charging = false;
+                    kept.full = false;
+                    kept.eta_hours = None;
+                    self.devices.insert(kept.key.clone(), Tracked { status: kept, seen: now });
+                } else {
+                    self.devices.remove(&s.key);
+                }
                 continue;
             }
             if s.percent < 0 && !s.is_wired() {
@@ -1611,7 +1669,7 @@ impl App {
                     if !prev.charging && s.charging && !s.is_full() {
                         notes.push((false, i18n::charging_started(&s.name)));
                     }
-                    if !prev.is_full() && s.is_full() {
+                    if notify_full_enabled() && !prev.is_full() && s.is_full() {
                         notes.push((false, i18n::fully_charged(&s.name)));
                     }
                 } else if low {
@@ -1682,12 +1740,20 @@ impl App {
         //    answer - keep the last value (dimmed while it sleeps) for its grace period;
         //  * Bluetooth / BLE / XInput devices are only reported while connected, so missing
         //    means disconnected: removed at once.
+        let keep_now = self.keep.clone();
         self.devices.retain(|k, t| {
             if keys.contains(k) {
                 return true;
             }
             let present = t.status.hw.is_some_and(batteryhub::device::hid_present);
             match batteryhub::device::missing_device(t.status.hw, present, t.status.grace_sec, t.seen.elapsed().as_secs(), MIN_GRACE_SEC) {
+                Missing::Remove if keep_now.contains(k) => {
+                    t.status.asleep = true;
+                    t.status.charging = false;
+                    t.status.full = false;
+                    t.status.eta_hours = None;
+                    true
+                }
                 Missing::Remove => false,
                 Missing::Asleep => {
                     t.status.asleep = true;
@@ -1717,6 +1783,8 @@ impl App {
         self.icon_set = icon_set();
         self.choice = widget_choice();
         self.hidden = settings::load_hidden_devices(SETTINGS_KEY);
+        self.keep = settings::load_keep_devices(SETTINGS_KEY);
+        self.names = settings::load_names(SETTINGS_KEY);
         self.order_pref = settings::load_device_order(SETTINGS_KEY);
         self.apply_order_pref();
         self.icon_paths = settings::load_icons(SETTINGS_KEY);
@@ -1876,6 +1944,43 @@ fn refresh_on_change() -> bool {
 /// Suppress low-battery / charging / full notifications (menu toggle, default off).
 fn do_not_disturb() -> bool {
     batteryhub::util::reg_get_dword(SETTINGS_KEY, "DoNotDisturb").unwrap_or(0) != 0
+}
+
+/// Notify when a charging device reaches 100% (default on).
+fn notify_full_enabled() -> bool {
+    batteryhub::util::reg_get_dword(SETTINGS_KEY, "NotifyFull").unwrap_or(1) != 0
+}
+
+/// Pause battery reads while a fullscreen app has focus (default off).
+fn pause_fullscreen_enabled() -> bool {
+    batteryhub::util::reg_get_dword(SETTINGS_KEY, "PauseFullscreen").unwrap_or(0) != 0
+}
+
+/// True when the foreground window covers a whole monitor (game, video, presentation).
+fn fullscreen_active() -> bool {
+    unsafe {
+        let Some(h) = GetForegroundWindow().into() else { return false };
+        if h.0.is_null() || h == GetDesktopWindow() || h == GetShellWindow() {
+            return false;
+        }
+        let mut cls = [0u16; 64];
+        let n = GetClassNameW(h, &mut cls) as usize;
+        let cls = String::from_utf16_lossy(&cls[..n]);
+        if matches!(cls.as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd") {
+            return false;
+        }
+        let mut wr = RECT::default();
+        if GetWindowRect(h, &mut wr).is_err() {
+            return false;
+        }
+        let mon = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(mon, &mut mi).as_bool() {
+            return false;
+        }
+        let (w, m) = (wr, mi.rcMonitor);
+        w.left <= m.left && w.top <= m.top && w.right >= m.right && w.bottom >= m.bottom
+    }
 }
 
 /// Pulsing charging bolt in the taskbar widget (default on).
@@ -2104,6 +2209,152 @@ fn dbg_log(msg: &str) {
     }
 }
 
+// ---- rename device dialog ---------------------------------------------------------------------
+
+thread_local! {
+    static RENAME_VALUE: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+const RENAME_EDIT_ID: i32 = 101;
+
+fn tpl_u16(b: &mut Vec<u8>, v: u16) {
+    b.extend_from_slice(&v.to_le_bytes());
+}
+fn tpl_i16(b: &mut Vec<u8>, v: i16) {
+    b.extend_from_slice(&v.to_le_bytes());
+}
+fn tpl_u32(b: &mut Vec<u8>, v: u32) {
+    b.extend_from_slice(&v.to_le_bytes());
+}
+fn tpl_str(b: &mut Vec<u8>, s: &str) {
+    for u in s.encode_utf16() {
+        tpl_u16(b, u);
+    }
+    tpl_u16(b, 0);
+}
+fn tpl_align(b: &mut Vec<u8>) {
+    while b.len() % 4 != 0 {
+        b.push(0);
+    }
+}
+
+/// One dialog item: style, extended style, box (dialog units), id, system class atom, text.
+fn tpl_item(b: &mut Vec<u8>, style: u32, ex: u32, (x, y, cx, cy): (i16, i16, i16, i16), id: u16, class: u16, text: &str) {
+    tpl_align(b);
+    tpl_u32(b, style);
+    tpl_u32(b, ex);
+    for v in [x, y, cx, cy] {
+        tpl_i16(b, v);
+    }
+    tpl_u16(b, id);
+    tpl_u16(b, 0xFFFF);
+    tpl_u16(b, class);
+    tpl_str(b, text);
+    tpl_u16(b, 0);
+}
+
+fn rename_template() -> Vec<u8> {
+    let mut b = Vec::new();
+    // WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT
+    tpl_u32(&mut b, 0x80C8_08C0);
+    tpl_u32(&mut b, 0);
+    tpl_u16(&mut b, 5); // static, edit, three buttons
+    for v in [0i16, 0, 260, 122] {
+        tpl_i16(&mut b, v);
+    }
+    tpl_u16(&mut b, 0); // no menu
+    tpl_u16(&mut b, 0); // default dialog class
+    tpl_str(&mut b, i18n::rename_title());
+    tpl_u16(&mut b, 9); // 9 pt
+    tpl_str(&mut b, "Segoe UI");
+    const CHILD_VIS: u32 = 0x5000_0000; // WS_CHILD | WS_VISIBLE
+    const TAB: u32 = 0x0001_0000; // WS_TABSTOP
+    tpl_item(&mut b, CHILD_VIS, 0, (10, 8, 240, 24), 100, 0x0082, i18n::rename_hint());
+    tpl_item(
+        &mut b,
+        CHILD_VIS | TAB | 0x0080_0000 /* WS_BORDER */ | 0x0000_0080 /* ES_AUTOHSCROLL */,
+        0x0000_0200, // WS_EX_CLIENTEDGE
+        (10, 36, 240, 14),
+        RENAME_EDIT_ID as u16,
+        0x0081,
+        "",
+    );
+    tpl_item(&mut b, CHILD_VIS | TAB, 0, (10, 88, 100, 16), 3, 0x0080, i18n::use_own_name());
+    tpl_item(&mut b, CHILD_VIS | TAB | 1 /* BS_DEFPUSHBUTTON */, 0, (134, 88, 54, 16), 1, 0x0080, i18n::save());
+    tpl_item(&mut b, CHILD_VIS | TAB, 0, (194, 88, 54, 16), 2, 0x0080, i18n::cancel());
+    tpl_align(&mut b);
+    b
+}
+
+unsafe extern "system" fn rename_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> isize {
+    unsafe {
+        match msg {
+            WM_INITDIALOG => {
+                let _ = SetDlgItemTextW(hwnd, RENAME_EDIT_ID, PCWSTR(lp.0 as *const u16));
+                SendDlgItemMessageW(hwnd, RENAME_EDIT_ID, 0x00B1 /* EM_SETSEL */, WPARAM(0), LPARAM(-1));
+                if let Ok(edit) = GetDlgItem(Some(hwnd), RENAME_EDIT_ID) {
+                    let _ = SetFocus(Some(edit));
+                }
+                1
+            }
+            WM_COMMAND => {
+                let id = (wp.0 & 0xFFFF) as i32;
+                match id {
+                    1 => {
+                        let mut buf = [0u16; 256];
+                        let n = GetDlgItemTextW(hwnd, RENAME_EDIT_ID, &mut buf) as usize;
+                        let text = String::from_utf16_lossy(&buf[..n]);
+                        RENAME_VALUE.with(|v| *v.borrow_mut() = Some(text));
+                        let _ = EndDialog(hwnd, 1);
+                        1
+                    }
+                    3 => {
+                        RENAME_VALUE.with(|v| *v.borrow_mut() = Some(String::new()));
+                        let _ = EndDialog(hwnd, 3);
+                        1
+                    }
+                    2 => {
+                        let _ = EndDialog(hwnd, 2);
+                        1
+                    }
+                    _ => 0,
+                }
+            }
+            WM_CLOSE => {
+                let _ = EndDialog(hwnd, 2);
+                1
+            }
+            _ => 0,
+        }
+    }
+}
+
+/// Modal "Rename device" dialog. Some("") means reset to the device's own name; None = cancelled.
+fn rename_device_dialog(owner: HWND, initial: &str) -> Option<String> {
+    let bytes = rename_template();
+    let mut aligned = vec![0u32; bytes.len().div_ceil(4)];
+    unsafe {
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), aligned.as_mut_ptr() as *mut u8, bytes.len());
+    }
+    let wide: Vec<u16> = initial.encode_utf16().chain(std::iter::once(0)).collect();
+    RENAME_VALUE.with(|v| *v.borrow_mut() = None);
+    let hinst = unsafe { GetModuleHandleW(None).map(|m| windows::Win32::Foundation::HINSTANCE(m.0)).unwrap_or_default() };
+    let r = unsafe {
+        DialogBoxIndirectParamW(
+            Some(hinst),
+            aligned.as_ptr() as *const DLGTEMPLATE,
+            Some(owner),
+            Some(rename_proc),
+            LPARAM(wide.as_ptr() as isize),
+        )
+    };
+    if r == 1 || r == 3 {
+        RENAME_VALUE.with(|v| v.borrow_mut().take())
+    } else {
+        None
+    }
+}
+
 /// The right-click menu (strip and fallback icons): per-device warning levels, refresh options, exit.
 unsafe fn show_menu() {
     unsafe {
@@ -2139,6 +2390,13 @@ unsafe fn show_menu() {
                 MF_STRING | on_change,
                 ID_ON_CHANGE,
                 &windows::core::HSTRING::from(txt.refresh_on_change),
+            );
+            let pause_full = if pause_fullscreen_enabled() { MF_CHECKED } else { MF_UNCHECKED };
+            let _ = AppendMenuW(
+                menu,
+                MF_STRING | pause_full,
+                ID_PAUSE_FULLSCREEN,
+                &windows::core::HSTRING::from(i18n::pause_fullscreen()),
             );
             let _ = AppendMenuW(menu, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
             let check = |on: bool| if on { MF_CHECKED } else { MF_UNCHECKED };
@@ -2263,6 +2521,12 @@ unsafe fn show_menu() {
                 let _ = AppendMenuW(menu, MF_STRING | MF_POPUP, sub.0 as usize, &windows::core::HSTRING::from(txt.language));
             }
             let _ = AppendMenuW(menu, MF_STRING | check(do_not_disturb()), ID_DND, &windows::core::HSTRING::from(txt.dnd));
+            let _ = AppendMenuW(
+                menu,
+                MF_STRING | check(notify_full_enabled()),
+                ID_NOTIFY_FULL,
+                &windows::core::HSTRING::from(i18n::notify_full()),
+            );
             let _ = AppendMenuW(menu, MF_STRING | check(ui::autostart_enabled(autostart_name())), ID_AUTOSTART, &windows::core::HSTRING::from(txt.autostart));
             let _ = AppendMenuW(menu, MF_STRING | check(auto_update()), ID_AUTO_UPDATE, &windows::core::HSTRING::from(txt.auto_update));
             let _ = AppendMenuW(
@@ -2385,6 +2649,14 @@ unsafe fn show_menu() {
                     let on = !do_not_disturb();
                     save_dword("DoNotDisturb", on as u32);
                 }
+                ID_NOTIFY_FULL => {
+                    let on = !notify_full_enabled();
+                    save_dword("NotifyFull", on as u32);
+                }
+                ID_PAUSE_FULLSCREEN => {
+                    let on = !pause_fullscreen_enabled();
+                    save_dword("PauseFullscreen", on as u32);
+                }
                 ID_AUTOSTART => {
                     let on = !ui::autostart_enabled(autostart_name());
                     ui::set_autostart(autostart_name(), on);
@@ -2422,11 +2694,42 @@ unsafe fn show_menu() {
                     if let Some((dev, action)) = settings::decode_device_action(id) {
                         if let Some(d) = devices.get(dev) {
                             let key = d.key.clone();
-                            with_app(|a| match action {
-                                settings::DeviceAction::Hide => a.toggle_hidden(&key),
-                                settings::DeviceAction::Up => a.move_device(&key, true),
-                                settings::DeviceAction::Down => a.move_device(&key, false),
-                            });
+                            match action {
+                                settings::DeviceAction::Rename => {
+                                    let current = with_app(|a| a.names.get(&key).cloned()).flatten().unwrap_or_else(|| d.name.clone());
+                                    if let Some(name) = rename_device_dialog(main, &current) {
+                                        with_app(|a| {
+                                            if name.is_empty() {
+                                                a.names.remove(&key);
+                                            } else {
+                                                a.names.insert(key.clone(), name);
+                                            }
+                                            settings::save_names(SETTINGS_KEY, &a.names);
+                                            if let Some(t) = a.devices.get_mut(&key) {
+                                                if let Some(custom) = a.names.get(&key) {
+                                                    t.status.name = custom.clone();
+                                                }
+                                            }
+                                            a.paint();
+                                            if a.fallback {
+                                                a.sync_tray();
+                                            }
+                                        });
+                                    }
+                                }
+                                settings::DeviceAction::Keep => {
+                                    with_app(|a| a.toggle_keep(&key));
+                                }
+                                settings::DeviceAction::Hide => {
+                                    with_app(|a| a.toggle_hidden(&key));
+                                }
+                                settings::DeviceAction::Up => {
+                                    with_app(|a| a.move_device(&key, true));
+                                }
+                                settings::DeviceAction::Down => {
+                                    with_app(|a| a.move_device(&key, false));
+                                }
+                            }
                         }
                     } else if let Some((dev, level)) = settings::decode_menu_id(id) {
                         if let Some(d) = devices.get(dev) {
@@ -2542,6 +2845,14 @@ extern "system" fn main_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
                         a.start_poll();
                     }
                     TIMER_QUICK => a.start_quick(),
+                    TIMER_PAUSED => {
+                        let _ = KillTimer(Some(hwnd), TIMER_PAUSED);
+                        if !(pause_fullscreen_enabled() && fullscreen_active()) {
+                            a.start_poll();
+                        } else {
+                            SetTimer(Some(hwnd), TIMER_PAUSED, 5000, None);
+                        }
+                    }
                     TIMER_UPDATED => {
                         let _ = KillTimer(Some(hwnd), TIMER_UPDATED);
                         if let Some(old) = a.updated_from.take() {

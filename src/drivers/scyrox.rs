@@ -1,4 +1,3 @@
-// Adapted from ferloom/Wireless-Device-Battery-Monitor, commit 64b34d0 (GPL-3.0).
 //! SCYROX V12M Ultra on its 2.4 GHz receiver 395A:000A. The maker's web driver (S-Center)
 //! polls a 64-byte frame: report id 8, type, index, length, payload, and a last byte that is the
 //! sum of the others. Type 0x2E asks for the device card; the battery comes back in a 0x0E frame

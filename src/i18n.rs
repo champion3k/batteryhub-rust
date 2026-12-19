@@ -1523,6 +1523,141 @@ pub fn fully_charged(name: &str) -> String {
     }
 }
 
+pub fn rename_device() -> &'static str {
+    match current() {
+        Lang::Ru => "Переименовать устройство...",
+        Lang::Uk => "Перейменувати пристрій...",
+        Lang::De => "Gerät umbenennen...",
+        Lang::Es => "Cambiar nombre del dispositivo...",
+        Lang::Fr => "Renommer l’appareil...",
+        Lang::Pl => "Zmień nazwę urządzenia...",
+        Lang::Pt => "Renomear dispositivo...",
+        Lang::Zh => "重命名设备...",
+        Lang::Ja => "デバイス名を変更...",
+        Lang::En => "Rename device...",
+    }
+}
+
+pub fn rename_title() -> &'static str {
+    match current() {
+        Lang::Ru => "Переименовать устройство",
+        Lang::Uk => "Перейменувати пристрій",
+        Lang::De => "Gerät umbenennen",
+        Lang::Es => "Cambiar nombre del dispositivo",
+        Lang::Fr => "Renommer l’appareil",
+        Lang::Pl => "Zmień nazwę urządzenia",
+        Lang::Pt => "Renomear dispositivo",
+        Lang::Zh => "重命名设备",
+        Lang::Ja => "デバイス名を変更",
+        Lang::En => "Rename device",
+    }
+}
+
+pub fn rename_hint() -> &'static str {
+    match current() {
+        Lang::Ru => "Показывается на панели задач и в BatteryHub. Само устройство своё имя не меняет.",
+        Lang::Uk => "Показується на панелі завдань і в BatteryHub. Сам пристрій своє ім’я не змінює.",
+        Lang::De => "Wird auf der Taskleiste und in BatteryHub angezeigt. Das Gerät selbst behält seinen Namen.",
+        Lang::Es => "Se muestra en la barra de tareas y en BatteryHub. El dispositivo conserva su propio nombre.",
+        Lang::Fr => "Affiché dans la barre des tâches et dans BatteryHub. L’appareil garde son propre nom.",
+        Lang::Pl => "Wyświetlana na pasku zadań i w BatteryHub. Samo urządzenie zachowuje swoją nazwę.",
+        Lang::Pt => "Mostrado na barra de tarefas e no BatteryHub. O dispositivo mantém o próprio nome.",
+        Lang::Zh => "显示在任务栏和 BatteryHub 中。设备本身保留原名。",
+        Lang::Ja => "タスクバーと BatteryHub に表示されます。デバイス自体の名前は変わりません。",
+        Lang::En => "Shown on the taskbar and in BatteryHub. The device itself keeps its name.",
+    }
+}
+
+pub fn save() -> &'static str {
+    match current() {
+        Lang::Ru => "Сохранить",
+        Lang::Uk => "Зберегти",
+        Lang::De => "Speichern",
+        Lang::Es => "Guardar",
+        Lang::Fr => "Enregistrer",
+        Lang::Pl => "Zapisz",
+        Lang::Pt => "Salvar",
+        Lang::Zh => "保存",
+        Lang::Ja => "保存",
+        Lang::En => "Save",
+    }
+}
+
+pub fn cancel() -> &'static str {
+    match current() {
+        Lang::Ru => "Отмена",
+        Lang::Uk => "Скасувати",
+        Lang::De => "Abbrechen",
+        Lang::Es => "Cancelar",
+        Lang::Fr => "Annuler",
+        Lang::Pl => "Anuluj",
+        Lang::Pt => "Cancelar",
+        Lang::Zh => "取消",
+        Lang::Ja => "キャンセル",
+        Lang::En => "Cancel",
+    }
+}
+
+pub fn use_own_name() -> &'static str {
+    match current() {
+        Lang::Ru => "Вернуть имя устройства",
+        Lang::Uk => "Повернути ім’я пристрою",
+        Lang::De => "Eigenen Namen des Geräts verwenden",
+        Lang::Es => "Usar el nombre propio del dispositivo",
+        Lang::Fr => "Utiliser le nom d’origine de l’appareil",
+        Lang::Pl => "Użyj własnej nazwy urządzenia",
+        Lang::Pt => "Usar o nome original do dispositivo",
+        Lang::Zh => "使用设备原名",
+        Lang::Ja => "デバイス本来の名前に戻す",
+        Lang::En => "Use the device's own name",
+    }
+}
+
+pub fn keep_disconnected() -> &'static str {
+    match current() {
+        Lang::Ru => "Оставлять на панели задач при отключении",
+        Lang::Uk => "Залишати на панелі завдань після від’єднання",
+        Lang::De => "Bei Trennung auf der Taskleiste behalten",
+        Lang::Es => "Mantener en la barra de tareas al desconectarse",
+        Lang::Fr => "Conserver dans la barre des tâches une fois déconnecté",
+        Lang::Pl => "Zostaw na pasku zadań po rozłączeniu",
+        Lang::Pt => "Manter na barra de tarefas quando desconectado",
+        Lang::Zh => "断开连接后仍保留在任务栏上",
+        Lang::Ja => "切断後もタスクバーに表示したままにする",
+        Lang::En => "Keep on the taskbar when disconnected",
+    }
+}
+
+pub fn pause_fullscreen() -> &'static str {
+    match current() {
+        Lang::Ru => "Приостанавливать чтение при полноэкранном приложении",
+        Lang::Uk => "Призупиняти читання під час повноекранного додатка",
+        Lang::De => "Akku-Abfrage bei Vollbild-App pausieren",
+        Lang::Es => "Pausar lecturas mientras hay una aplicación en pantalla completa",
+        Lang::Fr => "Suspendre la lecture en mode plein écran",
+        Lang::Pl => "Wstrzymaj odczyt w aplikacji pełnoekranowej",
+        Lang::Pt => "Pausar leituras quando há um aplicativo em tela cheia",
+        Lang::Zh => "全屏应用运行时暂停读取电量",
+        Lang::Ja => "全画面アプリの実行中は電池の読み取りを一時停止",
+        Lang::En => "Pause battery reads while a fullscreen app is open",
+    }
+}
+
+pub fn notify_full() -> &'static str {
+    match current() {
+        Lang::Ru => "Уведомлять о полном заряде",
+        Lang::Uk => "Повідомляти про повний заряд",
+        Lang::De => "Bei vollem Akku benachrichtigen",
+        Lang::Es => "Avisar cuando esté totalmente cargado",
+        Lang::Fr => "Notifier lorsque la batterie est pleine",
+        Lang::Pl => "Powiadamiaj o pełnym naładowaniu",
+        Lang::Pt => "Notificar quando estiver totalmente carregado",
+        Lang::Zh => "充满电时通知",
+        Lang::Ja => "満充電時に通知する",
+        Lang::En => "Notify when fully charged",
+    }
+}
+
 pub fn update_title() -> &'static str {
     match current() {
         Lang::Ru => "BatteryHub — проверка обновлений",

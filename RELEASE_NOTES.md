@@ -1,4 +1,4 @@
-# BatteryHub v1.9.7 (Rust)
+# BatteryHub v1.9.8 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,22 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.9.7.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.9.8.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.9.8
+
+- **Borrowed device support from upstream BatteryHub** — Philips Evnia SPK9418, MCHOSE V9 Pro / X9 / V9 Turbo, HECATE G5 Max, IO Graphite 2 Pro Wireless, Cidoo / PMO / URX keyboards on the `36B0:3002` dongle, Havit H2039BG, ATK N9 V2, Keychron, HyperX, Corsair Void, Audeze Maxwell, Jabra, JBL Quantum 800, ASUS ROG mice, ZOWIE, VAXEE, Endgame Gear, Finalmouse, Ninjutso, Pulsar, Scyrox, WAIZOWL, Delux, Darmoshark, Sonix, Akko, NuPhy, iKBC, Rapoo V700, DAREU, CHERRY and over 100 CompX mice (including Ardor Gaming Impact `3554:F5D5` and the R5 Ultra `373E:0046`).
+- **Rename device** — each device submenu has *Rename device...*: the custom name is shown on the taskbar, in menus, notifications and new history entries; the device itself is unchanged.
+- **Keep on the taskbar when disconnected** — a per-device toggle: the icon stays dimmed with the last level when the receiver is unplugged or the device is switched off.
+- **Pause battery reads in fullscreen** — optional toggle: no reads while a fullscreen app or game has focus; reading resumes after leaving it.
+- **Notify when fully charged** — separate toggle (on by default) next to *Do not disturb*.
+- **History CSV export** — the live dashboard can download the selected device and range as CSV (UTC timestamps).
+- **`batteryhub-json` console utility** — prints one JSON array of the current device readings for scripts.
+- **WEIKAV NUT108**, Keychron Link 1K mice, SCYROX V12M Ultra and VAXEE receivers from the previous upstream sync are included.
+- **170 unit tests pass.**
 
 ## New in v1.9.7
 

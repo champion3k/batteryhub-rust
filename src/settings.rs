@@ -83,6 +83,44 @@ pub fn save_device_order(settings_key: &str, order: &[String]) -> bool {
     crate::util::reg_set_string(settings_key, "DeviceOrder", &order.join("\n"))
 }
 
+/// Custom device names: device key -> name shown on the taskbar and in menus (tab separated).
+pub fn load_names(settings_key: &str) -> BTreeMap<String, String> {
+    crate::util::reg_get_string(settings_key, "DeviceNames")
+        .map(|text| {
+            text.lines()
+                .filter_map(|l| {
+                    let (k, v) = l.split_once('\t')?;
+                    let name = clean_name(v)?;
+                    (!k.is_empty()).then(|| (k.to_string(), name))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub fn save_names(settings_key: &str, names: &BTreeMap<String, String>) -> bool {
+    let text: String = names.iter().map(|(k, v)| format!("{k}\t{v}\n")).collect();
+    crate::util::reg_set_string(settings_key, "DeviceNames", text.trim_end())
+}
+
+/// Trims a custom device name and drops control characters. None when nothing is left.
+pub fn clean_name(raw: &str) -> Option<String> {
+    let mut out: String = raw.chars().filter(|c| !c.is_control()).collect();
+    out = out.trim().chars().take(64).collect();
+    (!out.is_empty()).then_some(out)
+}
+
+/// Device keys the user wants kept on the taskbar while disconnected (one per line).
+pub fn load_keep_devices(settings_key: &str) -> BTreeSet<String> {
+    crate::util::reg_get_string(settings_key, "KeepDevices")
+        .map(|text| text.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
+pub fn save_keep_devices(settings_key: &str, keep: &BTreeSet<String>) -> bool {
+    crate::util::reg_set_string(settings_key, "KeepDevices", &keep.iter().cloned().collect::<Vec<_>>().join("\n"))
+}
+
 /// Device keys the user hid from the taskbar (one per line).
 pub fn load_hidden_devices(settings_key: &str) -> BTreeSet<String> {
     crate::util::reg_get_string(settings_key, "HiddenDevices")
@@ -107,6 +145,8 @@ const STRIDE: usize = 16;
 const ACTION_HIDE: usize = 7;
 const ACTION_UP: usize = 8;
 const ACTION_DOWN: usize = 9;
+const ACTION_RENAME: usize = 10;
+const ACTION_KEEP: usize = 11;
 pub const ICON_MENU_BASE: usize = 2000;
 const ICON_STRIDE: usize = 16;
 const ICON_SIZES: [i32; 6] = [12, 16, 20, 24, 28, 32];
@@ -116,16 +156,22 @@ pub enum DeviceAction {
     Hide,
     Up,
     Down,
+    Rename,
+    Keep,
 }
 
 /// Appends one submenu per device: "Name - 32%" > "Red warning at or below:" > 50% ... 5%.
 pub fn append_device_menus(menu: HMENU, devices: &[DeviceStatus], settings_key: &str, hidden: &BTreeSet<String>) {
     let icon_sizes = load_icon_sizes(settings_key);
+    let keep = load_keep_devices(settings_key);
     unsafe {
         for (i, d) in devices.iter().enumerate() {
             let Ok(sub) = CreatePopupMenu() else { continue };
             let current = threshold(settings_key, &d.key);
             let _ = AppendMenuW(sub, MF_STRING | MF_GRAYED, 0, &inst_str(&format!("{} - {}", d.name, d.charge_text())));
+            let _ = AppendMenuW(sub, MF_STRING, MENU_BASE + i * STRIDE + ACTION_RENAME, &inst_str(i18n::rename_device()));
+            let keep_check = if keep.contains(&d.key) { MF_CHECKED } else { MF_UNCHECKED };
+            let _ = AppendMenuW(sub, MF_STRING | keep_check, MENU_BASE + i * STRIDE + ACTION_KEEP, &inst_str(i18n::keep_disconnected()));
             let _ = AppendMenuW(sub, MF_SEPARATOR, 0, windows::core::PCWSTR::null());
             let _ = AppendMenuW(sub, MF_STRING | MF_GRAYED, 0, &inst_str(i18n::t().red_warning));
             for (j, t) in THRESHOLDS.iter().enumerate() {
@@ -179,6 +225,8 @@ pub fn decode_device_action(id: usize) -> Option<(usize, DeviceAction)> {
         ACTION_HIDE => DeviceAction::Hide,
         ACTION_UP => DeviceAction::Up,
         ACTION_DOWN => DeviceAction::Down,
+        ACTION_RENAME => DeviceAction::Rename,
+        ACTION_KEEP => DeviceAction::Keep,
         _ => return None,
     };
     Some((dev, action))

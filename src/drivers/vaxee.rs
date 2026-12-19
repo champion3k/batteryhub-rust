@@ -1,4 +1,3 @@
-// Adapted from ferloom/Wireless-Device-Battery-Monitor, commit 64b34d0 (GPL-3.0).
 //! VAXEE wireless mice on their 2.4 GHz receivers (VID 3057, e.g. XE V2, #653).
 //!
 //! Protocol of the public VAXEE Control Center, as documented by OpenMouse mouse-protocol

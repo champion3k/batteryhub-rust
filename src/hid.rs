@@ -16,7 +16,8 @@ use windows::Win32::Devices::DeviceAndDriverInstallation::{
 use windows::Win32::Devices::HumanInterfaceDevice::{
     HidD_FlushQueue, HidD_FreePreparsedData, HidD_GetAttributes, HidD_GetFeature, HidD_GetHidGuid,
     HidD_GetInputReport, HidD_GetPreparsedData, HidD_GetProductString, HidD_SetFeature, HidD_SetOutputReport,
-    HidP_GetCaps, HIDD_ATTRIBUTES, HIDP_CAPS, PHIDP_PREPARSED_DATA,
+    HidP_Feature, HidP_GetCaps, HidP_InitializeReportForID, HidP_Input, HidP_Output, HIDD_ATTRIBUTES, HIDP_CAPS,
+    HIDP_STATUS_SUCCESS, PHIDP_PREPARSED_DATA,
 };
 use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_IO_PENDING, GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_OBJECT_0};
 use windows::Win32::Storage::FileSystem::{
@@ -193,6 +194,17 @@ impl Drop for Event {
     }
 }
 
+fn read_matching_report<T>(timeout_ms: u64, mut read: impl FnMut(u32) -> Option<Vec<u8>>, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
+    let end = crate::util::Deadline::in_ms(timeout_ms);
+    while !end.passed() {
+        let frame = read(end.left_ms())?;
+        if let Some(value) = parse(&frame) {
+            return Some(value);
+        }
+    }
+    None
+}
+
 impl HidDev {
     /// Read/write, overlapped.
     pub fn open(c: &HidColl) -> Option<Self> {
@@ -274,27 +286,6 @@ impl HidDev {
         Self::strip(&tmp, got)
     }
 
-    /// Send an output report and wait for a matching input report within the read timeout.
-    pub(crate) fn ask<T>(
-        &self,
-        data: &[u8],
-        timeout_ms: u64,
-        parse: impl Fn(&[u8]) -> Option<T>,
-    ) -> Option<T> {
-        self.flush();
-        if !self.write(data) {
-            return None;
-        }
-        let deadline = crate::util::Deadline::in_ms(timeout_ms);
-        while !deadline.passed() {
-            let report = self.read(deadline.left_ms())?;
-            if let Some(value) = parse(&report) {
-                return Some(value);
-            }
-        }
-        None
-    }
-
     /// For collections without an interrupt OUT pipe: arms a read, sends `data` with
     /// HidD_SetOutputReport and returns the first input report.
     pub fn set_output_and_read(&self, data: &[u8], timeout_ms: u32) -> Option<Vec<u8>> {
@@ -322,6 +313,54 @@ impl HidDev {
         }
     }
 
+    /// Checks the collection's descriptor for a report ID in both directions without sending any report.
+    pub fn supports_io_report(&self, id: u8) -> bool {
+        unsafe {
+            let mut data = PHIDP_PREPARSED_DATA::default();
+            if !HidD_GetPreparsedData(self.h, &mut data) {
+                return false;
+            }
+            let supported = [(HidP_Input, self.c.in_len()), (HidP_Output, self.c.out_len())]
+                .into_iter()
+                .all(|(kind, len)| HidP_InitializeReportForID(kind, id, data, &mut vec![0; usize::from(len)]) == HIDP_STATUS_SUCCESS);
+            let _ = HidD_FreePreparsedData(data);
+            supported
+        }
+    }
+
+    /// Validates the USB revision and feature report against the opened device's descriptor.
+    pub(crate) fn supports_feature_report(&self, revision: u16, id: u8) -> bool {
+        unsafe {
+            let mut attributes = HIDD_ATTRIBUTES { Size: size_of::<HIDD_ATTRIBUTES>() as u32, ..Default::default() };
+            if !HidD_GetAttributes(self.h, &mut attributes) || attributes.VersionNumber != revision {
+                return false;
+            }
+            let mut data = PHIDP_PREPARSED_DATA::default();
+            if !HidD_GetPreparsedData(self.h, &mut data) {
+                return false;
+            }
+            let mut report = vec![0; usize::from(self.c.feat_len())];
+            let supported = HidP_InitializeReportForID(HidP_Feature, id, data, &mut report) == HIDP_STATUS_SUCCESS;
+            let _ = HidD_FreePreparsedData(data);
+            supported
+        }
+    }
+
+    /// Writes one output report and waits up to `timeout_ms` for an input report that `parse`
+    /// accepts; reports queued before the request and unrelated ones are skipped.
+    pub fn ask<T>(&self, data: &[u8], timeout_ms: u64, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
+        self.flush();
+        if !self.write(data) {
+            return None;
+        }
+        self.listen(timeout_ms, parse)
+    }
+
+    /// Waits for a matching input report without sending a request.
+    pub(crate) fn listen<T>(&self, timeout_ms: u64, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
+        read_matching_report(timeout_ms, |ms| self.read(ms), parse)
+    }
+
     /// Discards queued input reports.
     pub fn flush(&self) {
         unsafe {
@@ -338,6 +377,27 @@ impl HidDev {
         let n = data.len().min(len);
         buf[..n].copy_from_slice(&data[..n]);
         unsafe { HidD_SetFeature(self.h, buf.as_ptr() as *const c_void, buf.len() as u32) }
+    }
+
+    /// Sends exactly `data.len()` bytes. A collection can publish feature reports of several
+    /// sizes: `feat_len()` is the largest of them, but HidD_SetFeature expects the size of the
+    /// report named by `data[0]`, so padding to the largest can be refused.
+    pub fn set_feature_exact(&self, data: &[u8]) -> bool {
+        if data.is_empty() {
+            return false;
+        }
+        unsafe { HidD_SetFeature(self.h, data.as_ptr() as *const c_void, data.len() as u32) }
+    }
+
+    /// Reads exactly `len` bytes of one report (out[0] = report ID), for collections whose other
+    /// feature reports are larger than this one.
+    pub fn get_feature_exact(&self, report_id: u8, len: usize) -> Option<Vec<u8>> {
+        if len == 0 {
+            return None;
+        }
+        let mut out = vec![0u8; len];
+        out[0] = report_id;
+        unsafe { HidD_GetFeature(self.h, out.as_mut_ptr() as *mut c_void, len as u32) }.then_some(out)
     }
 
     /// out[0] = report ID.
