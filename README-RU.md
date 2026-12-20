@@ -1,7 +1,7 @@
 # BatteryHub — коротко по-русски
 
 <p align="center">
-  <img src="res/batteryhub.png?v=2" width="80" alt="BatteryHub">
+  <img src="res/batteryhub-logo.png" width="80" alt="BatteryHub">
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/hero-taskbar.svg?v=2" width="100%" alt="BatteryHub на панели задач: клавиатура 82%, наушники 64% на зарядке, мышь 12% ниже порога">
+  <img src="docs/hero-taskbar-199.svg" width="100%" alt="BatteryHub на панели задач: клавиатура 82%, наушники 64% на зарядке, мышь 12% ниже порога">
 </p>
 
 <p align="center">
