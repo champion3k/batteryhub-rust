@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/hero-taskbar-199.svg" width="100%" alt="BatteryHub на панели задач: клавиатура 82%, наушники 64% на зарядке, мышь 12% ниже порога">
+  <img src="docs/hero-taskbar-1910.svg" width="100%" alt="BatteryHub на панели задач: клавиатура 82%, наушники 64% на зарядке, мышь 12% ниже порога">
 </p>
 
 <p align="center">
@@ -96,6 +96,7 @@
 - **VXE R1 SE+** — приёмник `373B:1085` или кабель `3554:F58F`; R1 Pro Max, VGN Dragonfly 4K и VXE Mouse 1K Dongle `3554:F58E` читаются тем же протоколом.
 - **VXE V1 / Siren V1** — по Bluetooth, если Windows отдаёт уровень заряда. Донгл 2.4 ГГц передаёт только звук.
 - **ASUS ROG Pelta** — донгл 2.4 ГГц `0B05:1B84` или кабель `0B05:1B82`; протокол A501, нужна проверка на живом устройстве.
+- **AJAZZ AJ139 PRO / AJ179 (dual-mode)** — кабель `248A:5C2E` / `5D2E` / `5E2E`, приёмник `249A:5C2F`; протокол `0x10`.
 - **Philips Evnia SPK9418** — `25AA:2012`; **MCHOSE V9 Pro / X9 / V9 Turbo** — `291D:385D`, `3837:6045`, `3837:600A`; **HECATE G5 Max** — `35BB:A00B` / `35BB:A211`; **IO Graphite 2 Pro Wireless** — `4C4A:4155`; **Cidoo QK61 V2, PMO / WOBKEY Wave 75, URX Core75** — донгл `36B0:3002`; **Havit H2039BG, VXE V1, ATK N9 V2** — `10D6:B011`, `10D6:0016`, `373B:1262 / 12D4 / 12D6`.
 - **Keychron, HyperX, Corsair Void, Audeze Maxwell, Jabra, JBL Quantum 800, ASUS ROG, ZOWIE, VAXEE, Endgame Gear, Finalmouse, Ninjutso, Pulsar, Scyrox, WAIZOWL, Delux, Darmoshark, Sonix, Akko, NuPhy, iKBC, Rapoo, DAREU, CHERRY** — драйверы из upstream BatteryHub.
 - **Более 100 моделей CompX** — `3554:*`, `373B:*`, `260D:*`, `391D:*` и др., включая Ardor Gaming Impact `3554:F5D5`; только read-only запрос `08 04`.
@@ -113,7 +114,7 @@
 
 ## Запуск
 
-Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.9.exe`.
+Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.10.exe`.
 
 Или из исходников:
 
@@ -125,7 +126,7 @@ cargo build --release
 Установка в `%LOCALAPPDATA%\Programs\BatteryHub\Taskbar` с автозапуском:
 
 ```powershell
-.\release\BatteryHub-Taskbar-Setup-v1.9.9.exe /install /S /autostart=yes
+.\release\BatteryHub-Taskbar-Setup-v1.9.10.exe /install /S /autostart=yes
 ```
 
 ## Язык

@@ -194,7 +194,7 @@ impl Drop for Event {
     }
 }
 
-fn read_matching_report<T>(timeout_ms: u64, mut read: impl FnMut(u32) -> Option<Vec<u8>>, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
+fn read_matching_report<T>(timeout_ms: u64, mut read: impl FnMut(u32) -> Option<Vec<u8>>, mut parse: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
     let end = crate::util::Deadline::in_ms(timeout_ms);
     while !end.passed() {
         let frame = read(end.left_ms())?;
@@ -348,7 +348,7 @@ impl HidDev {
 
     /// Writes one output report and waits up to `timeout_ms` for an input report that `parse`
     /// accepts; reports queued before the request and unrelated ones are skipped.
-    pub fn ask<T>(&self, data: &[u8], timeout_ms: u64, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
+    pub fn ask<T>(&self, data: &[u8], timeout_ms: u64, parse: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
         self.flush();
         if !self.write(data) {
             return None;
@@ -357,7 +357,7 @@ impl HidDev {
     }
 
     /// Waits for a matching input report without sending a request.
-    pub(crate) fn listen<T>(&self, timeout_ms: u64, parse: impl Fn(&[u8]) -> Option<T>) -> Option<T> {
+    pub(crate) fn listen<T>(&self, timeout_ms: u64, parse: impl FnMut(&[u8]) -> Option<T>) -> Option<T> {
         read_matching_report(timeout_ms, |ms| self.read(ms), parse)
     }
 

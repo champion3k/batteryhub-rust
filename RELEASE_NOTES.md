@@ -1,4 +1,4 @@
-# BatteryHub v1.9.9 (Rust)
+# BatteryHub v1.9.10 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,16 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.9.9.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.9.10.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.9.10
+
+- **AJAZZ AJ139 PRO / AJ179 wired and wireless** — added the `0x10` info read on interface 2 (`0001:0000`, 33-byte reports; also `FF01:0010`): level, charging / full and link status. Covers the USB cable IDs `248A:5C2E`, `248A:5D2E`, `248A:5E2E` and the 2.4 GHz receiver `249A:5C2F`; the AJ139 PRO model tag `M139` is named explicitly. Not yet tested on the reporter's hardware.
+- **Delux / AJAZZ receiver names** — model tags `M139`, `M620`, `M184` on `248A:5B2F` now name the AJAZZ models instead of Delux.
+- **175 unit tests pass.**
 
 ## New in v1.9.9
 

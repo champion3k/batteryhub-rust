@@ -277,6 +277,7 @@ pub fn poll_hardware(ids: &[(u16, u16)]) -> Vec<DeviceStatus> {
     drivers::attackshark::poll(&mut ctx);
     drivers::rongyuan::poll(&mut ctx);
     drivers::ajazz::poll(&mut ctx);
+    drivers::ajazz_aj179::poll(&mut ctx);
     drivers::aula::poll(&mut ctx);
     drivers::blackshark::poll(&mut ctx);
     drivers::wlmouse::poll(&mut ctx);
@@ -444,6 +445,7 @@ fn poll_with(colls: Vec<HidColl>) -> Vec<DeviceStatus> {
     drivers::attackshark::poll(&mut ctx);
     drivers::rongyuan::poll(&mut ctx);
     drivers::ajazz::poll(&mut ctx);
+    drivers::ajazz_aj179::poll(&mut ctx);
     drivers::aula::poll(&mut ctx);
     drivers::blackshark::poll(&mut ctx);
     drivers::wlmouse::poll(&mut ctx);

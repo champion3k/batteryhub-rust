@@ -46,6 +46,12 @@ pub fn model_name(product: &str, model: &[u8; 4]) -> &'static str {
         "Ninjutso Sora"
     } else if model == b"M800" {
         "Delux M800"
+    } else if model == b"M139" {
+        "AJAZZ AJ139 PRO"
+    } else if model == b"M620" {
+        "AJAZZ AJ159"
+    } else if model == b"M184" {
+        "AJAZZ AJ179"
     } else {
         "Delux M800 Pro"
     }
