@@ -1,4 +1,4 @@
-# BatteryHub v1.9.8 (Rust)
+# BatteryHub v1.9.9 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
 
@@ -6,10 +6,15 @@ An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of 
 
 | File | |
 |---|---|
-| `BatteryHub-Taskbar-Setup-v1.9.8.exe` | Setup: Install / Update / Uninstall |
+| `BatteryHub-Taskbar-Setup-v1.9.9.exe` | Setup: Install / Update / Uninstall |
 | `SHA256SUMS.txt` | Checksum |
 
 Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.9.9
+
+- **New BatteryHub logo** — the new blue-teal battery monogram with the lightning bolt replaces the old icon everywhere: the executable and installer icon (multi-size ICO), the README header, the history dashboard header and the social preview.
+- Everything from v1.9.8 is included.
 
 ## New in v1.9.8
 

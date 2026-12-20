@@ -113,7 +113,7 @@
 
 ## Запуск
 
-Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.8.exe`.
+Готовый установщик: [Releases](../../releases/latest) — `BatteryHub-Taskbar-Setup-v1.9.9.exe`.
 
 Или из исходников:
 
@@ -125,7 +125,7 @@ cargo build --release
 Установка в `%LOCALAPPDATA%\Programs\BatteryHub\Taskbar` с автозапуском:
 
 ```powershell
-.\release\BatteryHub-Taskbar-Setup-v1.9.8.exe /install /S /autostart=yes
+.\release\BatteryHub-Taskbar-Setup-v1.9.9.exe /install /S /autostart=yes
 ```
 
 ## Язык

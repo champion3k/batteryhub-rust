@@ -222,6 +222,7 @@ impl History {
             .replace("__LANGS__", &format!("[{}]", langs.join(",")))
             .replace("__LANG__", i18n::current().code())
             .replace("__PAGE_TITLE__", &html(t.title))
+            .replace("__LOGO__", LOGO_DATA_URI)
     }
 }
 
@@ -421,6 +422,9 @@ mod tests {
     }
 }
 
+/// The BatteryHub logo for the dashboard header, embedded as a data URI so the page stays offline.
+const LOGO_DATA_URI: &str = concat!("data:image/png;base64,", include_str!("../res/batteryhub-128.b64"));
+
 const TEMPLATE: &str = r#"<!doctype html>
 <html lang="__LANG__"><head><meta charset="utf-8">
 <script>try{const m=document.cookie.match(/(?:^|; )bh-theme=(light|dark)/);const t=m?m[1]:(localStorage.getItem('bh-theme')||'');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -442,7 +446,7 @@ body{margin:0;background-color:var(--bg);background-image:radial-gradient(1100px
 .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 42px}
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
 .brand{display:flex;align-items:center;gap:14px}
-.logo{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;font-size:27px;background:linear-gradient(145deg,var(--logo-hi),var(--logo-lo));box-shadow:var(--shadow);border:1px solid var(--line-strong)}
+.logo{width:54px;height:54px;display:block;object-fit:contain;border-radius:12px;filter:drop-shadow(0 6px 14px #0006)}
 h1{font-size:25px;margin:0;letter-spacing:.2px}
 .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .meta{color:var(--muted);font-size:12px;text-align:right;display:flex;align-items:center;gap:10px;justify-content:flex-end}
@@ -512,7 +516,7 @@ footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);fo
 </style></head>
 <body><div class="wrap">
 <header>
-  <div class="brand"><div class="logo">🔋</div><div><h1>BatteryHub</h1><div class="sub" id="sub"></div></div></div>
+  <div class="brand"><img class="logo" src="__LOGO__" alt=""><div><h1>BatteryHub</h1><div class="sub" id="sub"></div></div></div>
   <div class="meta">
     <select id="lang" class="lang"></select>
     <div class="theme" id="theme_toggle" role="group" aria-label="Theme">

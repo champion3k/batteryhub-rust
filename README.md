@@ -48,6 +48,7 @@
 
 ## Что нового в 1.9.x
 
+- **1.9.9 — новое лого**: сине-бирюзовая монограмма батареи с молнией в иконке exe/установщика, README, шапке истории и соцпревью.
 - **1.9.8 — устройства из upstream BatteryHub**: Philips Evnia, MCHOSE V9 Pro / X9, HECATE G5 Max, IO Graphite 2 Pro, Cidoo / PMO / URX на донгле `36B0:3002`, Havit H2039BG и VXE V1, клавиатуры и мыши Keychron, HyperX, Corsair Void, Audeze Maxwell, Jabra, JBL Quantum 800, ASUS ROG, ZOWIE, VAXEE, Endgame Gear, Finalmouse, Ninjutso, Pulsar, Sonix, Akko, NuPhy, Rapoo и ещё больше 100 моделей CompX.
 - **1.9.8 — новые пункты меню**: переименование устройства, «оставлять на панели задач при отключении», пауза чтения при полноэкранном приложении и переключатель уведомления о полном заряде.
 - **10 языков** вместо двух: французский, польский, португальский, китайский и японский добавились к прежним пяти.
@@ -241,7 +242,7 @@
 
 ## Установка
 
-1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.8.exe** из [Releases](../../releases/latest).
+1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.9.exe** из [Releases](../../releases/latest).
 2. Запустите, выберите **Install**. Права администратора не нужны.
 3. Готово: виджет появится слева от часов. Правый клик — меню.
 
