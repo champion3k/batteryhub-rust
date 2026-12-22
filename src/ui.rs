@@ -72,9 +72,9 @@ pub fn amber_color(light: bool) -> COLORREF {
 
 /// Bolt colour for a device on power, None when it runs on battery.
 pub fn bolt_color(s: &DeviceStatus, light: bool) -> Option<COLORREF> {
-    if s.is_full() {
+    if s.shows_full() {
         Some(full_color(light))
-    } else if s.is_charging() {
+    } else if s.shows_charging() {
         Some(charging_color(light))
     } else {
         None
@@ -105,7 +105,7 @@ pub fn level_text_color(s: &DeviceStatus, light: bool, normal: COLORREF, thresho
     if crate::settings::is_low(s, threshold) {
         return low_color(light);
     }
-    if s.percent < 0 || s.percent > 50 || s.charging || s.is_full() {
+    if s.percent < 0 || s.percent > 50 || s.charging || s.is_full() || s.is_charging_estimated() {
         return normal;
     }
     amber_color(light)

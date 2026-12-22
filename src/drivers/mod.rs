@@ -65,3 +65,7 @@ pub mod mchose_v9pro2;
 pub mod pulsar;
 pub mod delux;
 pub mod akko;
+pub mod blackshark_v2pro;
+pub mod dareu_em901x;
+pub mod logitech_prox2;
+pub mod logitech_g435;

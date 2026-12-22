@@ -1,3 +1,27 @@
+# BatteryHub v1.9.11 (Rust)
+
+An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). Device drivers and several features are borrowed from [ferloom/Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor) (GPL-3.0). All credit for the original idea, look and device protocols goes to the original projects.
+
+## Download
+
+| File | |
+|---|---|
+| `BatteryHub-Taskbar-Setup-v1.9.11.exe` | Setup: Install / Update / Uninstall |
+| `SHA256SUMS.txt` | Checksum |
+
+Already installed? Use *Check for updates...* in the right-click menu (v1.1 and later), or run the new setup and choose **[2] Update**. Your settings and autostart choice are kept.
+
+## New in v1.9.11
+
+- **Logitech G435 LIGHTSPEED** — both 2.4 GHz dongles: `046D:0ADF` (CRC-16 framed PA commands) and `046D:0ACB` (dongle bridge, read only while the headset's playback and microphone are silent via WASAPI peak meters; audio is restored after every session). Voltage curve gives the level and can estimate charging from a sustained voltage rise.
+- **Logitech G PRO X 2 LIGHTSPEED / G522 LIGHTSPEED / ASTRO A20 X** — Centurion protocol over the vendor collection (`046D:0AF7`, `046D:0B18`, `046D:0B35`; G522 USB cable `046D:0B19`). Covers level, charging and charged state.
+- **Razer BlackShark V2 Pro (2023) / Xbox** — HyperSpeed dongle `1532:0555` and `1532:0A49` through the PA remote protocol.
+- **DAREU EM901X / Sharkoon Skiller SGM50W / Fantech Helios Go XD5 / iRocks M31R** — 17-byte feature protocol (`260D:1074` / `1090`, `260D:1125`, `25A7:FA7C` / `FA7B`, `14A5:0000`).
+- **Attack Shark `1D57:FA61`** — added the sibling receiver PID to the existing Xenta driver (same passive battery frames as `1D57:FA60`).
+- **201 unit tests pass.**
+
+Everything from v1.9.10 is included.
+
 # BatteryHub v1.9.10 (Rust)
 
 An ultra-lightweight Rust implementation of BatteryHub for Windows, a recode of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor). All credit for the original idea, look and device protocols goes to the original project.
@@ -36,7 +60,7 @@ Already installed? Use *Check for updates...* in the right-click menu (v1.1 and 
 
 ## New in v1.9.7
 
-- **Attack Shark R1 on its charging cable** ? the mouse leaves the radio and appears as `1D57:2155`. BatteryHub now keeps the same icon, shows the charging bolt and reports no percentage instead of "no devices".
+- **Attack Shark R1 on its charging cable** — the mouse leaves the radio and appears as `1D57:2155`. BatteryHub now keeps the same icon, shows the charging bolt and reports no percentage instead of "no devices".
 
 ## New in v1.9.6
 

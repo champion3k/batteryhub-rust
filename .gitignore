@@ -2,3 +2,5 @@
 /installer/target/
 # Built setup files: upload them to a GitHub release instead of committing them.
 /release/
+
+RELEASE_NOTES_v1.9.11.md

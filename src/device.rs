@@ -55,11 +55,15 @@ pub struct DeviceStatus {
     pub kind: DeviceKind,
     /// 0..=100, or -1 when unknown right now.
     pub percent: i32,
+    /// Unix time of the last battery reading, when its source supplied a known measurement time.
+    pub measured_at: Option<u64>,
     /// Extra breakdown, e.g. "L 80%, R 75%, case 40%".
     pub detail: String,
     /// Set when the device only reports coarse levels ("Low", "Full", ...).
     pub level_text: String,
     pub charging: bool,
+    /// A voltage trend suggests charging, without a confirmed power state.
+    pub charging_estimated: bool,
     /// On power and fully charged.
     pub full: bool,
     pub asleep: bool,
@@ -85,9 +89,11 @@ impl Default for DeviceStatus {
             via: String::new(),
             kind: DeviceKind::Other,
             percent: -1,
+            measured_at: None,
             detail: String::new(),
             level_text: String::new(),
             charging: false,
+            charging_estimated: false,
             full: false,
             asleep: false,
             connected: true,
@@ -113,9 +119,9 @@ impl DeviceStatus {
         } else {
             "—".into()
         };
-        if self.is_full() {
+        if self.shows_full() {
             text.push_str(" ✓");
-        } else if self.charging {
+        } else if self.charging || self.is_charging_estimated() {
             text.push_str(" ⚡");
         }
         if self.asleep {
@@ -132,6 +138,20 @@ impl DeviceStatus {
     /// Charging (on power, not yet full).
     pub fn is_charging(&self) -> bool {
         self.connected && self.charging && !self.is_full()
+    }
+
+    /// A voltage trend suggests charging, without a confirmed power state.
+    pub fn is_charging_estimated(&self) -> bool {
+        self.charging_estimated && self.connected && !self.asleep && !self.charging && !self.full
+    }
+
+    /// Use the same battery indicator for inferred and reported charging.
+    pub fn shows_charging(&self) -> bool {
+        self.is_charging() || (self.is_charging_estimated() && self.percent < 100)
+    }
+
+    pub fn shows_full(&self) -> bool {
+        self.is_full() || (self.is_charging_estimated() && self.percent >= 100)
     }
 
     /// Level text: "32%", a coarse level ("Low"), or "—" when the device does not report one.
@@ -155,9 +175,9 @@ impl DeviceStatus {
         let t = i18n::t();
         let state = if !self.connected {
             t.disconnected
-        } else if self.is_full() {
+        } else if self.shows_full() {
             t.fully_charged
-        } else if self.charging {
+        } else if self.charging || self.is_charging_estimated() {
             t.charging
         } else if self.asleep {
             t.asleep_last
@@ -261,15 +281,52 @@ fn hid_collections(rescan: bool) -> Vec<HidColl> {
     colls
 }
 
+/// HID (vid, pid) pairs hidden from the driver chain. The Logitech G435's older dongle
+/// (046D:0ACB) answers only in bootloader mode, which pauses its own audio, so no driver may
+/// probe it blindly; the G435 driver owns it and reads it only while its audio is silent.
+const NEVER_TOUCH: [(u16, u16); 1] = [drivers::logitech_g435::ACB_PRODUCT];
+
+/// Collections of one (vid, pid) straight from the cache, ignoring the NEVER_TOUCH filter - for
+/// the driver that owns such a device; nothing else in the chain ever sees them.
+pub fn colls_of(vid: u16, pid: u16) -> Vec<HidColl> {
+    {
+        let cache = HID_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(c) = cache.as_ref() {
+            return c.colls.iter().filter(|c| c.vid == vid && c.pid == pid).cloned().collect();
+        }
+    }
+    hid::enum_hid().into_iter().filter(|c| c.vid == vid && c.pid == pid).collect()
+}
+
+/// Whether the user's ignore list contains this (vid, pid).
+pub fn is_ignored(vid: u16, pid: u16) -> bool {
+    ignored_devices().contains(&(vid, pid))
+}
+
+pub(crate) fn measurement_time(at: std::time::Instant) -> Option<u64> {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    Some(SystemTime::now().checked_sub(at.elapsed())?.duration_since(UNIX_EPOCH).ok()?.as_secs())
+}
+
 /// Quick read of only the given receivers / cables (vid, pid): used to notice soon that a device
 /// behind a plugged-in receiver was switched on or woke up, which Windows does not report.
 /// Bluetooth, BLE and XInput are not touched.
 pub fn poll_hardware(ids: &[(u16, u16)]) -> Vec<DeviceStatus> {
-    let colls: Vec<HidColl> = hid_collections(false).into_iter().filter(|c| ids.contains(&(c.vid, c.pid))).collect();
-    if colls.is_empty() {
-        return Vec::new();
-    }
+    let ignored = ignored_devices();
+    let colls: Vec<HidColl> = hid_collections(false)
+        .into_iter()
+        .filter(|c| ids.contains(&(c.vid, c.pid)) && !ignored.contains(&(c.vid, c.pid)) && !NEVER_TOUCH.contains(&(c.vid, c.pid)))
+        .collect();
     let mut ctx = PollContext { colls, ..Default::default() };
+    // The owner reads the protected dongle directly, even if the shared list is empty.
+    let acb = drivers::logitech_g435::ACB_PRODUCT;
+    if ids.contains(&acb) && !ignored.contains(&acb) {
+        drivers::logitech_g435::poll_acb(&mut ctx);
+    }
+    if ctx.colls.is_empty() {
+        return ctx.out;
+    }
+    drivers::logitech_g435::poll_adf(&mut ctx);
     drivers::steelseries::poll(&mut ctx);
     drivers::logitech::poll(&mut ctx);
     drivers::razer::poll(&mut ctx);
@@ -280,6 +337,9 @@ pub fn poll_hardware(ids: &[(u16, u16)]) -> Vec<DeviceStatus> {
     drivers::ajazz_aj179::poll(&mut ctx);
     drivers::aula::poll(&mut ctx);
     drivers::blackshark::poll(&mut ctx);
+    drivers::blackshark_v2pro::poll(&mut ctx);
+    drivers::dareu_em901x::poll(&mut ctx);
+    drivers::logitech_prox2::poll(&mut ctx);
     drivers::wlmouse::poll(&mut ctx);
     drivers::wobkey::poll(&mut ctx);
     drivers::asus_headset::poll(&mut ctx);
@@ -434,12 +494,11 @@ pub fn poll_devices(rescan: bool) -> Vec<DeviceStatus> {
 fn poll_with(colls: Vec<HidColl>) -> Vec<DeviceStatus> {
     let mut ctx = PollContext { colls, ..Default::default() };
     let ignored = ignored_devices();
-    if !ignored.is_empty() {
-        ctx.colls.retain(|c| !ignored.contains(&(c.vid, c.pid)));
-    }
+    ctx.colls.retain(|c| !ignored.contains(&(c.vid, c.pid)) && !NEVER_TOUCH.contains(&(c.vid, c.pid)));
     // Vendor drivers first, generic fallbacks last (same order as the original chain).
     drivers::steelseries::poll(&mut ctx);
     drivers::logitech::poll(&mut ctx);
+    drivers::logitech_g435::poll(&mut ctx);
     drivers::razer::poll(&mut ctx);
     drivers::roccat::poll(&mut ctx);
     drivers::attackshark::poll(&mut ctx);
@@ -448,6 +507,9 @@ fn poll_with(colls: Vec<HidColl>) -> Vec<DeviceStatus> {
     drivers::ajazz_aj179::poll(&mut ctx);
     drivers::aula::poll(&mut ctx);
     drivers::blackshark::poll(&mut ctx);
+    drivers::blackshark_v2pro::poll(&mut ctx);
+    drivers::dareu_em901x::poll(&mut ctx);
+    drivers::logitech_prox2::poll(&mut ctx);
     drivers::wlmouse::poll(&mut ctx);
     drivers::wobkey::poll(&mut ctx);
     drivers::asus_headset::poll(&mut ctx);

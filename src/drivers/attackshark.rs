@@ -23,6 +23,8 @@ use crate::util::hex4;
 
 const VID: u16 = 0x1D57;
 const RECEIVER: u16 = 0xFA60;
+/// The same receiver family's "USB Gaming Mouse" sibling, listed by the original C++ BatteryHub 1.1.3.
+const RECEIVER_FA61: u16 = 0xFA61;
 /// The R1 on its charging cable: it leaves the radio and enumerates as this wired device.
 const WIRED: u16 = 0x2155;
 const ON_BATTERY: u8 = 0x01;
@@ -51,13 +53,13 @@ pub fn pick(frames: &[(i32, u8)]) -> Option<(i32, u8)> {
     }
 }
 
-fn base() -> DeviceStatus {
+fn base(pid: u16) -> DeviceStatus {
     DeviceStatus {
-        key: format!("attackshark:{}", hex4(RECEIVER)),
+        key: format!("attackshark:{}", hex4(pid)),
         name: "Attack Shark mouse".into(),
         kind: DeviceKind::Mouse,
         via: "2.4 GHz receiver".into(),
-        hw: Some((VID, RECEIVER)),
+        hw: Some((VID, pid)),
         grace_sec: 60,
         ..Default::default()
     }
@@ -68,7 +70,7 @@ fn wired_status() -> DeviceStatus {
         via: "USB cable".into(),
         charging: true,
         hw: Some((VID, WIRED)),
-        ..base()
+        ..base(RECEIVER)
     }
 }
 
@@ -100,7 +102,7 @@ pub fn poll(ctx: &mut PollContext) {
         return;
     }
     for (vid, pid) in products {
-        if pid != RECEIVER {
+        if pid != RECEIVER && pid != RECEIVER_FA61 {
             continue;
         }
         // The battery collection: page 000A (or a vendor page) with a 5-byte input report.
@@ -126,9 +128,9 @@ pub fn poll(ctx: &mut PollContext) {
                     CHARGING => "charging".into(),
                     other => format!("state {other:02X}"),
                 },
-                ..base()
+                ..base(pid)
             },
-            None => DeviceStatus { connected: false, ..base() },
+            None => DeviceStatus { connected: false, ..base(pid) },
         };
         ctx.add(s, vid, pid);
     }
@@ -148,11 +150,18 @@ mod tests {
     #[test]
     fn wired_cable_keeps_the_same_key_and_charges() {
         let w = wired_status();
-        assert_eq!(w.key, base().key);
+        assert_eq!(w.key, base(RECEIVER).key);
         assert_eq!(w.via, "USB cable");
         assert!(w.charging);
         assert_eq!(w.percent, -1);
         assert_eq!(w.hw, Some((VID, WIRED)));
+    }
+
+    #[test]
+    fn fa61_keeps_its_own_key_and_hardware() {
+        let b = base(RECEIVER_FA61);
+        assert_eq!(b.key, "attackshark:FA61");
+        assert_eq!(b.hw, Some((VID, RECEIVER_FA61)));
     }
 
     #[test]

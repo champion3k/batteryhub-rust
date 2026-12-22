@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/hero-taskbar-1910.svg" width="100%" alt="BatteryHub на панели задач: клавиатура 82%, наушники 64% на зарядке, мышь 12% ниже порога, геймпад 41%">
+  <img src="docs/hero-taskbar-1911.svg" width="100%" alt="BatteryHub на панели задач: клавиатура 82%, наушники 64% на зарядке, мышь 12% ниже порога, геймпад 41%">
 </p>
 
 <p align="center">
@@ -48,6 +48,7 @@
 
 ## Что нового в 1.9.x
 
+- **1.9.11 — новые драйверы из upstream**: Logitech G435 (`046D:0ADF` / `0ACB`), Logitech G PRO X 2 / G522 / ASTRO A20 X (`046D:0AF7` / `0B18` / `0B35`), Razer BlackShark V2 Pro (`1532:0555` / `0A49`), DAREU EM901X / Fantech Helios Go XD5 (`260D:1074` / `1090`, `25A7:FA7C` / `FA7B`), Attack Shark `1D57:FA61`.
 - **1.9.10 — AJAZZ AJ139 PRO**: поддержка `248A:5C2E` (и `5D2E` / `5E2E`) по протоколу AJ179 `0x10`: заряд, зарядка и статус связи.
 - **1.9.9 — новое лого**: сине-бирюзовая монограмма батареи с молнией в иконке exe/установщика, README, шапке истории и соцпревью.
 - **1.9.8 — устройства из upstream BatteryHub**: Philips Evnia, MCHOSE V9 Pro / X9, HECATE G5 Max, IO Graphite 2 Pro, Cidoo / PMO / URX на донгле `36B0:3002`, Havit H2039BG и VXE V1, клавиатуры и мыши Keychron, HyperX, Corsair Void, Audeze Maxwell, Jabra, JBL Quantum 800, ASUS ROG, ZOWIE, VAXEE, Endgame Gear, Finalmouse, Ninjutso, Pulsar, Sonix, Akko, NuPhy, Rapoo и ещё больше 100 моделей CompX.
@@ -199,7 +200,7 @@
 | **Dark Project HS5 V2** | **Bluetooth** | ✅ Проверено; по 2.4 ГГц заряд не отдаётся |
 | **Sony DualSense / DualShock 4** | USB / Bluetooth | ✅ Драйвер Sony |
 | **AULA F75 / F87 Pro / F99** | 2.4 ГГц, `3554:FA09` | 🟡 Добавлено, на живом F75 не проверено |
-| **Attack Shark** на Xenta | 2.4 ГГц `1D57:FA60`; кабель `1D57:2155` | ✅ Протокол Xenta; на кабеле показывается зарядка без процента |
+| **Attack Shark** на Xenta | 2.4 ГГц `1D57:FA60` / `1D57:FA61`; кабель `1D57:2155` | ✅ Протокол Xenta; на кабеле показывается зарядка без процента |
 | **Attack Shark R3 и Rongyuan-мыши** | 2.4 ГГц, `3151:402D` и др. | 🟡 Добавлено по протоколу Rongyuan |
 | **WOBKEY Rainy 75 Pro** | USB `320F:5055` / 2.4 ГГц `320F:5088` | 🟡 Добавлено, на живом устройстве не проверено |
 | **IO by Red Square Aurora** | 2.4 ГГц `3554:FB08` / USB `3554:FB09` | 🟡 Добавлено по протоколу CompX |
@@ -211,6 +212,10 @@
 | **VAXEE XE V2 / ZYGEN NP-01S и совместимые приёмники** | 2.4 ГГц (`3057:0005/1001/1002/2001/2002`); кабель NP-01S V2 (`3057:1011`) | Заряд с шагом 5%; покрытие зависит от приёмника и модели |
 | **ASUS ROG Pelta** | 2.4 ГГц `0B05:1B84` / USB `0B05:1B82` | 🟡 Добавлено по протоколу A501, нужна проверка на живом устройстве |
 | **AJAZZ AJ139 PRO / AJ179 (dual-mode)** | кабель `248A:5C2E` / `5D2E` / `5E2E`, приёмник `249A:5C2F` | 🟡 Протокол `0x10`; AJ139 PRO добавлен по отчёту #21, нужна проверка на живом устройстве |
+| **Logitech G435 LIGHTSPEED** | 2.4 ГГц `046D:0ADF` / `046D:0ACB` | 🟡 Драйверы из upstream BatteryHub; на `0ACB` чтение только при тишине в наушниках |
+| **Logitech G PRO X 2 / G522 / ASTRO A20 X** | `046D:0AF7`, `046D:0B18`, `046D:0B35`, кабель `046D:0B19` | 🟡 Протокол Centurion из upstream |
+| **Razer BlackShark V2 Pro (2023) / Xbox** | 2.4 ГГц `1532:0555` / `1532:0A49` | 🟡 Протокол PA из upstream |
+| **DAREU EM901X, Fantech Helios Go XD5, Sharkoon Skiller SGM50W, iRocks M31R** | `260D:1074` / `1090`, `25A7:FA7C` / `FA7B`, `260D:1125`, `14A5:0000` | 🟡 17-байтный feature-протокол из upstream |
 | **Philips Evnia SPK9418** | 2.4 ГГц `25AA:2012` | 🟡 Протокол VGN HUB / YongJiaXing |
 | **MCHOSE V9 Pro / X9 / V9 Turbo** | `291D:385D`, `3837:6045`, `3837:600A` | 🟡 Протокол `55 65 01`, по HaloBattery |
 | **HECATE G5 Max** | 2.4 ГГц `35BB:A00B` / кабель `35BB:A211` | 🟡 Протокол HECATE, чтение только заряда |
@@ -244,7 +249,7 @@
 
 ## Установка
 
-1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.10.exe** из [Releases](../../releases/latest).
+1. Скачайте **BatteryHub-Taskbar-Setup-v1.9.11.exe** из [Releases](../../releases/latest).
 2. Запустите, выберите **Install**. Права администратора не нужны.
 3. Готово: виджет появится слева от часов. Правый клик — меню.
 

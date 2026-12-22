@@ -1427,9 +1427,9 @@ impl App {
         let numeric = level.ends_with('%');
         let state = if d.asleep {
             i18n::t().asleep_suffix
-        } else if d.is_full() && numeric {
+        } else if d.shows_full() && numeric {
             i18n::t().full_suffix
-        } else if d.charging {
+        } else if d.charging || d.is_charging_estimated() {
             i18n::t().charging_suffix
         } else {
             ""
